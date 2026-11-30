@@ -109,6 +109,9 @@ func ConnectDatabase() {
 		&models.FixedAsset{},
 		&models.FAQ{},
 		&models.User{},
+		&models.Employee{}, 
+		&models.Payroll{}, 
+		&models.PayrollDetail{},
 	)
 	if err != nil {
 		log.Println("Error saat AutoMigrate:", err)
