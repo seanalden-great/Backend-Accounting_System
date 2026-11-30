@@ -325,6 +325,8 @@ func setupApp() {
 
 	profileCtrl := &controllers.ProfileController{DB: config.DB}
 
+	faqCtrl := &controllers.FAQController{DB: config.DB}
+
 	// 4. Daftarkan Routes
 	app.GET("/", func(c *gin.Context) {
 		c.HTML(http.StatusOK, "welcome.tmpl", gin.H{
@@ -467,6 +469,11 @@ func setupApp() {
 
 		api.GET("/profile", profileCtrl.GetProfile)
 		api.PUT("/profile", profileCtrl.UpdateProfile)
+
+		api.GET("/faqs", faqCtrl.GetFAQs)
+		api.POST("/faqs", faqCtrl.CreateFAQ)
+		api.PUT("/faqs/:id", faqCtrl.UpdateFAQ)
+		api.DELETE("/faqs/:id", faqCtrl.DeleteFAQ)
 	}
 }
 
