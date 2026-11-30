@@ -310,7 +310,7 @@ func setupApp() {
 	saleController := controllers.SaleController{DB: config.DB}
 	reportController := controllers.ReportController{DB: config.DB}
 	expenseController := controllers.ExpenseController{DB: config.DB}
-	invController := controllers.InventoryController{DB: config.DB}
+	// invController := controllers.InventoryController{DB: config.DB}
 	settingController := controllers.SettingController{DB: config.DB}
 	assetController := controllers.FixedAssetController{DB: config.DB}
 	faqController := controllers.FAQController{DB: config.DB}
