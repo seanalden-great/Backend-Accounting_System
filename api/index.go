@@ -417,7 +417,7 @@ func setupApp() {
 		api.POST("/expenses/kbd", expenseController.GenerateKbd)
 
 		// api.GET("/inventory/adjustments", invController.GetAdjustments)
-		api.POST("/inventory/adjust", invController.AdjustStock)
+		// api.POST("/inventory/adjust", invController.AdjustStock)
 
 		api.GET("/settings", settingController.GetSettings)
 		api.PUT("/settings", settingController.UpdateSettings)
