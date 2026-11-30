@@ -302,7 +302,7 @@ func setupApp() {
 	dashboardController := controllers.DashboardController{DB: config.DB}
 	authController := controllers.AuthController{DB: config.DB}
 	accountController := controllers.AccountController{DB: config.DB}
-	journalController := controllers.JournalController{DB: config.DB}
+	// journalController := controllers.JournalController{DB: config.DB}
 	productController := controllers.ProductController{DB: config.DB}
 	categoryController := controllers.CategoryController{DB: config.DB}
 	contactController := controllers.ContactController{DB: config.DB}
@@ -318,6 +318,8 @@ func setupApp() {
 	approvalController := controllers.ApprovalController{DB: config.DB}
 	warehouseCtrl := &controllers.WarehouseController{DB: config.DB}
 	inventoryCtrl := &controllers.InventoryController{DB: config.DB}
+
+	journalCtrl := &controllers.JournalController{DB: config.DB}
 
 	// 4. Daftarkan Routes
 	app.GET("/", func(c *gin.Context) {
@@ -348,8 +350,15 @@ func setupApp() {
 		api.DELETE("/accounts/:code", accountController.DeleteAccount)
 
 		api.GET("/banks", accountController.GetBanks)
-		api.GET("/journals/mutations", journalController.GetBankMutations)
-		api.POST("/journals", journalController.CreateJournal)
+		// api.GET("/journals/mutations", journalController.GetBankMutations)
+		// api.POST("/journals", journalController.CreateJournal)
+
+		api.GET("/journals/mutations", journalCtrl.GetBankMutations)
+		api.POST("/journals", journalCtrl.CreateJournal)
+		api.GET("/journals/ledger", journalCtrl.GetGeneralLedger)
+		api.GET("/journals/reconciliation", journalCtrl.GetReconciliation)
+		api.POST("/journals/reconciliation/save", journalCtrl.SaveReconciliation)
+		api.POST("/journals/reconciliation/adjust", journalCtrl.ReconciliationAdjust)
 
 		// api.GET("/products", productController.GetProducts)
 		// api.POST("/products", productController.CreateProduct)
