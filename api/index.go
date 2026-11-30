@@ -321,6 +321,8 @@ func setupApp() {
 
 	journalCtrl := &controllers.JournalController{DB: config.DB}
 
+	payrollCtrl := &controllers.PayrollController{DB: config.DB}
+
 	// 4. Daftarkan Routes
 	app.GET("/", func(c *gin.Context) {
 		c.HTML(http.StatusOK, "welcome.tmpl", gin.H{
@@ -453,6 +455,13 @@ func setupApp() {
 		api.PUT("/inventory/:id", inventoryCtrl.UpdateAdjustment)
 		api.DELETE("/inventory/:id", inventoryCtrl.DeleteAdjustment)
 		api.POST("/inventory/transfer", inventoryCtrl.TransferStock)
+
+		api.GET("/payroll", payrollCtrl.GetPayrollOverview)
+		api.POST("/payroll/employees", payrollCtrl.StoreEmployee)
+		api.PUT("/payroll/employees/:id", payrollCtrl.UpdateEmployee)
+		api.DELETE("/payroll/employees/:id", payrollCtrl.DestroyEmployee)
+		api.POST("/payroll/process", payrollCtrl.ProcessPayroll)
+		api.GET("/payroll/:id/slip/:employee_id", payrollCtrl.GetPayrollSlip)
 	}
 }
 
