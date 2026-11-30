@@ -323,6 +323,8 @@ func setupApp() {
 
 	payrollCtrl := &controllers.PayrollController{DB: config.DB}
 
+	profileCtrl := &controllers.ProfileController{DB: config.DB}
+
 	// 4. Daftarkan Routes
 	app.GET("/", func(c *gin.Context) {
 		c.HTML(http.StatusOK, "welcome.tmpl", gin.H{
@@ -462,6 +464,9 @@ func setupApp() {
 		api.DELETE("/payroll/employees/:id", payrollCtrl.DestroyEmployee)
 		api.POST("/payroll/process", payrollCtrl.ProcessPayroll)
 		api.GET("/payroll/:id/slip/:employee_id", payrollCtrl.GetPayrollSlip)
+
+		api.GET("/profile", profileCtrl.GetProfile)
+		api.PUT("/profile", profileCtrl.UpdateProfile)
 	}
 }
 
