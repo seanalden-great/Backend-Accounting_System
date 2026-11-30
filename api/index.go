@@ -316,6 +316,8 @@ func setupApp() {
 	faqController := controllers.FAQController{DB: config.DB}
 	// 3. Inisialisasi Controller
 	approvalController := controllers.ApprovalController{DB: config.DB}
+	warehouseCtrl := &controllers.WarehouseController{DB: config.DB}
+	inventoryCtrl := &controllers.InventoryController{DB: config.DB}
 
 	// 4. Daftarkan Routes
 	app.GET("/", func(c *gin.Context) {
@@ -429,6 +431,19 @@ func setupApp() {
 		api.DELETE("/faqs/:id", faqController.DeleteFAQ)
 
 		api.GET("/approvals", approvalController.GetPendingApprovals)
+
+		// Master Gudang
+		api.GET("/warehouses", warehouseCtrl.GetWarehouses)
+		api.POST("/warehouses", warehouseCtrl.CreateWarehouse)
+		api.PUT("/warehouses/:id", warehouseCtrl.UpdateWarehouse)
+		api.DELETE("/warehouses/:id", warehouseCtrl.DeleteWarehouse)
+
+		// Stok, Penyesuaian & Mutasi Antar Gudang
+		api.GET("/inventory/adjustments", inventoryCtrl.GetAdjustments)
+		api.POST("/inventory/adjust", inventoryCtrl.AdjustStock)
+		api.PUT("/inventory/:id", inventoryCtrl.UpdateAdjustment)
+		api.DELETE("/inventory/:id", inventoryCtrl.DeleteAdjustment)
+		api.POST("/inventory/transfer", inventoryCtrl.TransferStock)
 	}
 }
 
