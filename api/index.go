@@ -416,7 +416,7 @@ func setupApp() {
 		api.DELETE("/expenses/:id", expenseController.DeleteExpense)
 		api.POST("/expenses/kbd", expenseController.GenerateKbd)
 
-		api.GET("/inventory/adjustments", invController.GetAdjustments)
+		// api.GET("/inventory/adjustments", invController.GetAdjustments)
 		api.POST("/inventory/adjust", invController.AdjustStock)
 
 		api.GET("/settings", settingController.GetSettings)
