@@ -313,7 +313,7 @@ func setupApp() {
 	// invController := controllers.InventoryController{DB: config.DB}
 	settingController := controllers.SettingController{DB: config.DB}
 	assetController := controllers.FixedAssetController{DB: config.DB}
-	faqController := controllers.FAQController{DB: config.DB}
+	// faqController := controllers.FAQController{DB: config.DB}
 	// 3. Inisialisasi Controller
 	approvalController := controllers.ApprovalController{DB: config.DB}
 	warehouseCtrl := &controllers.WarehouseController{DB: config.DB}
@@ -441,9 +441,9 @@ func setupApp() {
 		api.POST("/fixed-assets", assetController.CreateAsset)
 		api.PUT("/fixed-assets/:id/depreciate", assetController.DepreciateAsset)
 
-		api.GET("/faqs", faqController.GetFAQs)
-		api.POST("/faqs", faqController.CreateFAQ)
-		api.DELETE("/faqs/:id", faqController.DeleteFAQ)
+		// api.GET("/faqs", faqController.GetFAQs)
+		// api.POST("/faqs", faqController.CreateFAQ)
+		// api.DELETE("/faqs/:id", faqController.DeleteFAQ)
 
 		api.GET("/approvals", approvalController.GetPendingApprovals)
 
