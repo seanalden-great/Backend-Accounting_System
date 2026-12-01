@@ -406,7 +406,8 @@ func (sc *SettingController) DeleteUser(c *gin.Context) {
 		return
 	}
 
-	if err := sc.DB.Table("users").Where("id = ?", targetID).Delete(nil).Error; err != nil {
+	// if err := sc.DB.Table("users").Where("id = ?", targetID).Delete(nil).Error; err != nil {
+	if err := sc.DB.Delete(&models.User{}, targetID).Error; err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Gagal menghapus akun pengguna. Akun mungkin masih terkait dengan data transaksi."})
 		return
 	}

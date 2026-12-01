@@ -437,6 +437,15 @@ func setupApp() {
 		api.GET("/settings", settingController.GetSettings)
 		api.PUT("/settings", settingController.UpdateSettings)
 
+		// Matriks Hak Akses (RBAC)
+		api.GET("/settings/roles", settingController.GetRolePermissions)
+		api.PUT("/settings/roles", settingController.UpdateRolePermissions)
+
+		// Manajemen Pengguna
+		api.GET("/settings/users", settingController.GetUsers)
+		api.PUT("/settings/users/:id", settingController.UpdateUserRole)
+		api.DELETE("/settings/users/:id", settingController.DeleteUser)
+
 		api.GET("/fixed-assets", assetController.GetAssets)
 		api.POST("/fixed-assets", assetController.CreateAsset)
 		api.PUT("/fixed-assets/:id/depreciate", assetController.DepreciateAsset)
