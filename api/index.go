@@ -425,11 +425,22 @@ func setupApp() {
 		// api.POST("/expenses", expenseController.CreateExpense)
 		// api.DELETE("/expenses/:id", expenseController.DeleteExpense)
 
+		// api.GET("/expenses", expenseController.GetExpenses)
+		// api.POST("/expenses", expenseController.CreateExpense)
+		// api.PUT("/expenses/:id", expenseController.UpdateExpense)
+		// api.DELETE("/expenses/:id", expenseController.DeleteExpense)
+		// api.POST("/expenses/kbd", expenseController.GenerateKbd)
+
 		api.GET("/expenses", expenseController.GetExpenses)
 		api.POST("/expenses", expenseController.CreateExpense)
+		api.POST("/expenses/reimbursement", expenseController.CreateReimbursement)
+		api.POST("/expenses/pay-kbd", expenseController.PayByKbd)
+		api.POST("/expenses/upload-proof-kbd", expenseController.UploadProofByKbd)
+		api.GET("/expenses/export-kbd", expenseController.ExportKbd)
+		api.POST("/expenses/:id/pay", expenseController.PayExpense)
+		api.POST("/expenses/:id/upload-proof", expenseController.UploadProof)
 		api.PUT("/expenses/:id", expenseController.UpdateExpense)
 		api.DELETE("/expenses/:id", expenseController.DeleteExpense)
-		api.POST("/expenses/kbd", expenseController.GenerateKbd)
 
 		// api.GET("/inventory/adjustments", invController.GetAdjustments)
 		// api.POST("/inventory/adjust", invController.AdjustStock)
