@@ -1866,11 +1866,18 @@ func (pc *PurchaseController) ReceivePurchase(c *gin.Context) {
 			}
 		}
 
-		invAcc := pc.findDetailAccount(tx, "13%", "16%")
-		apAcc := pc.findDetailAccount(tx, "31%", "3%")
+		// invAcc := pc.findDetailAccount(tx, "13%", "16%")
+		// apAcc := pc.findDetailAccount(tx, "31%", "3%")
+		// if invAcc.Code == "" || apAcc.Code == "" {
+		// 	statusCode = http.StatusUnprocessableEntity
+		// 	return errors.New("Akun Persediaan (13) atau Akun Hutang Usaha (3) belum ditemukan di CoA!")
+		// }
+
+		invAcc := pc.findDetailAccount(tx, "117%")
+		apAcc := pc.findDetailAccount(tx, "211%", "21%")
 		if invAcc.Code == "" || apAcc.Code == "" {
 			statusCode = http.StatusUnprocessableEntity
-			return errors.New("Akun Persediaan (13) atau Akun Hutang Usaha (3) belum ditemukan di CoA!")
+			return errors.New("Akun Persediaan (117%) atau Akun Hutang Usaha (211%) belum ditemukan di CoA!")
 		}
 
 		newNotes := strings.TrimSpace(purchase.Notes + "\n[Masuk Gudang] Diterima dan disimpan di: " + warehouse.Name)
@@ -1976,12 +1983,20 @@ func (pc *PurchaseController) CreateBill(c *gin.Context) {
 			return errors.New("Nominal pembayaran melebihi sisa hutang.")
 		}
 
-		apAcc := pc.findDetailAccount(tx, "31%", "3%")
+		// apAcc := pc.findDetailAccount(tx, "31%", "3%")
+		// var bankAcc models.Account
+		// tx.Where("code = ? AND is_header = ?", input.PaymentAccount, false).First(&bankAcc)
+		// if apAcc.Code == "" || bankAcc.Code == "" {
+		// 	statusCode = http.StatusUnprocessableEntity
+		// 	return errors.New("Akun Hutang Usaha atau Akun Bank tidak valid.")
+		// }
+
+		apAcc := pc.findDetailAccount(tx, "211%", "21%")
 		var bankAcc models.Account
 		tx.Where("code = ? AND is_header = ?", input.PaymentAccount, false).First(&bankAcc)
 		if apAcc.Code == "" || bankAcc.Code == "" {
 			statusCode = http.StatusUnprocessableEntity
-			return errors.New("Akun Hutang Usaha atau Akun Bank tidak valid.")
+			return errors.New("Akun Hutang Usaha (211%) atau Akun Kas/Bank tidak valid.")
 		}
 
 		journalCode := pc.generateDocNumber("PI", paymentDate)
@@ -2141,12 +2156,20 @@ func (pc *PurchaseController) ShowBills(c *gin.Context) {
 			Joins("LEFT JOIN accounts a ON p.payment_account_code = a.code").
 			Where("p.status IN ?", []string{"Pengiriman", "Dibayar Sebagian"}).Order("p.due_date ASC").Scan(&readyRows)
 
+		// var banks []struct {
+		// 	Code string `json:"code"`
+		// 	Name string `json:"name"`
+		// }
+		// pc.DB.Table("accounts").Select("code, name").
+		// 	Where("(code LIKE '10%' OR code LIKE '11%') AND is_header = ?", false).
+		// 	Order("code ASC").Scan(&banks)
+
 		var banks []struct {
 			Code string `json:"code"`
 			Name string `json:"name"`
 		}
 		pc.DB.Table("accounts").Select("code, name").
-			Where("(code LIKE '10%' OR code LIKE '11%') AND is_header = ?", false).
+			Where("(code LIKE '111%' OR code LIKE '112%') AND is_header = ?", false).
 			Order("code ASC").Scan(&banks)
 
 		payload = gin.H{
@@ -2404,10 +2427,15 @@ func (pc *PurchaseController) ProcessReturn(c *gin.Context) {
 			}
 		}
 
+		// now := time.Now()
+		// retCode := pc.generateDocNumber("RET", now)
+		// apAcc := pc.findDetailAccount(tx, "31%", "3%")
+		// invAcc := pc.findDetailAccount(tx, "13%", "16%")
+
 		now := time.Now()
 		retCode := pc.generateDocNumber("RET", now)
-		apAcc := pc.findDetailAccount(tx, "31%", "3%")
-		invAcc := pc.findDetailAccount(tx, "13%", "16%")
+		apAcc := pc.findDetailAccount(tx, "211%", "21%")
+		invAcc := pc.findDetailAccount(tx, "117%")
 
 		if apAcc.Code != "" && invAcc.Code != "" {
 			j1 := models.Journal{
@@ -2977,12 +3005,20 @@ func (pc *PurchaseController) UpdatePayment(c *gin.Context) {
 			return fmt.Errorf("Nominal melebihi sisa hutang. Maksimal yang dapat diinput: Rp %s", formatRupiahID(maxAllowed))
 		}
 
-		apAcc := pc.findDetailAccount(tx, "31%", "3%")
+		// apAcc := pc.findDetailAccount(tx, "31%", "3%")
+		// var bankAcc models.Account
+		// tx.Where("code = ? AND is_header = ?", input.PaymentAccount, false).First(&bankAcc)
+		// if apAcc.Code == "" || bankAcc.Code == "" {
+		// 	statusCode = http.StatusUnprocessableEntity
+		// 	return errors.New("Akun Hutang Usaha atau Akun Kas/Bank tidak valid.")
+		// }
+
+		apAcc := pc.findDetailAccount(tx, "211%", "21%")
 		var bankAcc models.Account
 		tx.Where("code = ? AND is_header = ?", input.PaymentAccount, false).First(&bankAcc)
 		if apAcc.Code == "" || bankAcc.Code == "" {
 			statusCode = http.StatusUnprocessableEntity
-			return errors.New("Akun Hutang Usaha atau Akun Kas/Bank tidak valid.")
+			return errors.New("Akun Hutang Usaha (211%) atau Akun Kas/Bank tidak valid.")
 		}
 
 		if err := tx.Table("purchase_payments").Where("id = ?", pay.ID).Updates(map[string]interface{}{

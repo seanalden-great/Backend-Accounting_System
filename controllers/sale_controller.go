@@ -1719,14 +1719,24 @@ func (sc *SaleController) executeDeliver(c *gin.Context, input DeliverSaleInput)
 	}
 
 	err = sc.DB.Transaction(func(tx *gorm.DB) error {
-		arAcc := sc.findDetailAccount(tx, "12%")
-		revAcc := sc.findDetailAccount(tx, "50%", "4%")
-		cogsAcc := sc.findDetailAccount(tx, "60%", "5%")
-		invAcc := sc.findDetailAccount(tx, "13%", "16%")
+		// arAcc := sc.findDetailAccount(tx, "12%")
+		// revAcc := sc.findDetailAccount(tx, "50%", "4%")
+		// cogsAcc := sc.findDetailAccount(tx, "60%", "5%")
+		// invAcc := sc.findDetailAccount(tx, "13%", "16%")
+
+		// if arAcc.Code == "" || revAcc.Code == "" || cogsAcc.Code == "" || invAcc.Code == "" {
+		// 	statusCode = http.StatusUnprocessableEntity
+		// 	return errors.New("Konfigurasi Akun (Piutang 12%, Persediaan 13%, Pendapatan 50%, HPP 60%) belum lengkap di CoA!")
+		// }
+
+		arAcc := sc.findDetailAccount(tx, "114.1%", "114%")
+		revAcc := sc.findDetailAccount(tx, "411%", "4%")
+		cogsAcc := sc.findDetailAccount(tx, "511%")
+		invAcc := sc.findDetailAccount(tx, "117%")
 
 		if arAcc.Code == "" || revAcc.Code == "" || cogsAcc.Code == "" || invAcc.Code == "" {
 			statusCode = http.StatusUnprocessableEntity
-			return errors.New("Konfigurasi Akun (Piutang 12%, Persediaan 13%, Pendapatan 50%, HPP 60%) belum lengkap di CoA!")
+			return errors.New("Konfigurasi Akun (Piutang 114%, Persediaan 117%, Pendapatan 411%, HPP 511%) belum lengkap di CoA!")
 		}
 
 		delivRow := map[string]interface{}{
@@ -2048,13 +2058,22 @@ func (sc *SaleController) ReturnDelivery(c *gin.Context) {
 			return errors.New("Surat Jalan ini sudah pernah diretur.")
 		}
 
-		arAcc := sc.findDetailAccount(tx, "12%")
-		revAcc := sc.findDetailAccount(tx, "50%", "4%")
-		cogsAcc := sc.findDetailAccount(tx, "60%", "5%")
-		invAcc := sc.findDetailAccount(tx, "13%", "16%")
+		// arAcc := sc.findDetailAccount(tx, "12%")
+		// revAcc := sc.findDetailAccount(tx, "50%", "4%")
+		// cogsAcc := sc.findDetailAccount(tx, "60%", "5%")
+		// invAcc := sc.findDetailAccount(tx, "13%", "16%")
+		// if arAcc.Code == "" || revAcc.Code == "" || cogsAcc.Code == "" || invAcc.Code == "" {
+		// 	statusCode = http.StatusUnprocessableEntity
+		// 	return errors.New("Konfigurasi Akun (Piutang 12%, Persediaan 13%, Pendapatan 50%, HPP 60%) belum lengkap di CoA!")
+		// }
+
+		arAcc := sc.findDetailAccount(tx, "114.1%", "114%")
+		revAcc := sc.findDetailAccount(tx, "412%", "411%", "4%")
+		cogsAcc := sc.findDetailAccount(tx, "511%")
+		invAcc := sc.findDetailAccount(tx, "117%")
 		if arAcc.Code == "" || revAcc.Code == "" || cogsAcc.Code == "" || invAcc.Code == "" {
 			statusCode = http.StatusUnprocessableEntity
-			return errors.New("Konfigurasi Akun (Piutang 12%, Persediaan 13%, Pendapatan 50%, HPP 60%) belum lengkap di CoA!")
+			return errors.New("Konfigurasi Akun (Piutang 114%, Persediaan 117%, Retur/Pendapatan 412%/411%, HPP 511%) belum lengkap di CoA!")
 		}
 
 		var dItems []struct {
@@ -2215,12 +2234,20 @@ func (sc *SaleController) CreateInvoice(c *gin.Context) {
 			return errors.New("Nominal pembayaran melebihi sisa tagihan.")
 		}
 
+		// var bankAcc models.Account
+		// tx.Where("code = ? AND is_header = ?", input.PaymentAccount, false).First(&bankAcc)
+		// arAcc := sc.findDetailAccount(tx, "12%")
+		// if bankAcc.Code == "" || arAcc.Code == "" {
+		// 	statusCode = http.StatusUnprocessableEntity
+		// 	return errors.New("Akun Kas/Bank atau Akun Piutang Usaha (12%) tidak ditemukan di CoA.")
+		// }
+
 		var bankAcc models.Account
 		tx.Where("code = ? AND is_header = ?", input.PaymentAccount, false).First(&bankAcc)
-		arAcc := sc.findDetailAccount(tx, "12%")
+		arAcc := sc.findDetailAccount(tx, "114.1%", "114%")
 		if bankAcc.Code == "" || arAcc.Code == "" {
 			statusCode = http.StatusUnprocessableEntity
-			return errors.New("Akun Kas/Bank atau Akun Piutang Usaha (12%) tidak ditemukan di CoA.")
+			return errors.New("Akun Kas/Bank atau Akun Piutang Usaha (114%) tidak ditemukan di CoA.")
 		}
 
 		journalCode := sc.generateDocNumber("GKP", paymentDate)
@@ -2466,12 +2493,20 @@ func (sc *SaleController) ShowInvoices(c *gin.Context) {
 			Where("s.status NOT IN ? AND COALESCE(s.payment_status, 'Belum Dibayar') != 'Lunas'", excluded).
 			Order("s.due_date ASC, s.id ASC").Scan(&readyRows)
 
+		// var banks []struct {
+		// 	Code string `json:"code"`
+		// 	Name string `json:"name"`
+		// }
+		// sc.DB.Table("accounts").Select("code, name").
+		// 	Where("(code LIKE '10%' OR code LIKE '11%') AND is_header = ?", false).
+		// 	Order("code ASC").Scan(&banks)
+
 		var banks []struct {
 			Code string `json:"code"`
 			Name string `json:"name"`
 		}
 		sc.DB.Table("accounts").Select("code, name").
-			Where("(code LIKE '10%' OR code LIKE '11%') AND is_header = ?", false).
+			Where("(code LIKE '111%' OR code LIKE '112%') AND is_header = ?", false).
 			Order("code ASC").Scan(&banks)
 
 		var company struct {
@@ -2888,13 +2923,22 @@ func (sc *SaleController) ProcessReturn(c *gin.Context) {
 			return errors.New("Belum ada barang yang dikirim pada dokumen ini.")
 		}
 
-		arAcc := sc.findDetailAccount(tx, "12%")
-		revAcc := sc.findDetailAccount(tx, "50%", "4%")
-		cogsAcc := sc.findDetailAccount(tx, "60%", "5%")
-		invAcc := sc.findDetailAccount(tx, "13%", "16%")
+		// arAcc := sc.findDetailAccount(tx, "12%")
+		// revAcc := sc.findDetailAccount(tx, "50%", "4%")
+		// cogsAcc := sc.findDetailAccount(tx, "60%", "5%")
+		// invAcc := sc.findDetailAccount(tx, "13%", "16%")
+		// if arAcc.Code == "" || revAcc.Code == "" || cogsAcc.Code == "" || invAcc.Code == "" {
+		// 	statusCode = http.StatusUnprocessableEntity
+		// 	return errors.New("Konfigurasi Akun (Piutang 12%, Persediaan 13%, Pendapatan 50%, HPP 60%) belum lengkap di CoA!")
+		// }
+
+		arAcc := sc.findDetailAccount(tx, "114.1%", "114%")
+		revAcc := sc.findDetailAccount(tx, "412%", "411%", "4%")
+		cogsAcc := sc.findDetailAccount(tx, "511%")
+		invAcc := sc.findDetailAccount(tx, "117%")
 		if arAcc.Code == "" || revAcc.Code == "" || cogsAcc.Code == "" || invAcc.Code == "" {
 			statusCode = http.StatusUnprocessableEntity
-			return errors.New("Konfigurasi Akun (Piutang 12%, Persediaan 13%, Pendapatan 50%, HPP 60%) belum lengkap di CoA!")
+			return errors.New("Konfigurasi Akun (Piutang 114%, Persediaan 117%, Retur/Pendapatan 412%/411%, HPP 511%) belum lengkap di CoA!")
 		}
 
 		var items []struct {
@@ -3367,12 +3411,20 @@ func (sc *SaleController) UpdatePayment(c *gin.Context) {
 			return fmt.Errorf("Nominal melebihi sisa tagihan. Maksimal yang dapat diinput: Rp %s", formatRupiahID(math.Max(0, sale.Total-otherPaid)))
 		}
 
+		// var bankAcc models.Account
+		// tx.Where("code = ? AND is_header = ?", input.PaymentAccount, false).First(&bankAcc)
+		// arAcc := sc.findDetailAccount(tx, "12%")
+		// if bankAcc.Code == "" || arAcc.Code == "" {
+		// 	statusCode = http.StatusUnprocessableEntity
+		// 	return errors.New("Akun Kas/Bank atau Akun Piutang Usaha (12%) tidak ditemukan di CoA.")
+		// }
+
 		var bankAcc models.Account
 		tx.Where("code = ? AND is_header = ?", input.PaymentAccount, false).First(&bankAcc)
-		arAcc := sc.findDetailAccount(tx, "12%")
+		arAcc := sc.findDetailAccount(tx, "114.1%", "114%")
 		if bankAcc.Code == "" || arAcc.Code == "" {
 			statusCode = http.StatusUnprocessableEntity
-			return errors.New("Akun Kas/Bank atau Akun Piutang Usaha (12%) tidak ditemukan di CoA.")
+			return errors.New("Akun Kas/Bank atau Akun Piutang Usaha (114%) tidak ditemukan di CoA.")
 		}
 
 		tx.Table("sale_payments").Where("id = ?", pay.ID).Updates(map[string]interface{}{
