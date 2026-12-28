@@ -955,11 +955,20 @@ func setupApp() {
 		})
 		api.PUT("/sales/:id/:subId", func(c *gin.Context) {
 			switch c.Param("id") {
+			// case "deliveries":
+			// 	c.Params = append(c.Params, gin.Param{Key: "id", Value: c.Param("subId")})
+			// 	saleCtrl.UpdateDelivery(c)
+
 			case "deliveries":
-				c.Params = append(c.Params, gin.Param{Key: "id", Value: c.Param("subId")})
+				c.Params = gin.Params{{Key: "id", Value: c.Param("subId")}}
 				saleCtrl.UpdateDelivery(c)
+
+			// case "payments":
+			// 	c.Params = append(c.Params, gin.Param{Key: "paymentId", Value: c.Param("subId")})
+			// 	saleCtrl.UpdatePayment(c)
+
 			case "payments":
-				c.Params = append(c.Params, gin.Param{Key: "paymentId", Value: c.Param("subId")})
+				c.Params = gin.Params{{Key: "paymentId", Value: c.Param("subId")}}
 				saleCtrl.UpdatePayment(c)
 			default:
 				switch c.Param("subId") {
@@ -974,19 +983,36 @@ func setupApp() {
 		})
 		api.DELETE("/sales/:id/:subId", func(c *gin.Context) {
 			switch c.Param("id") {
+			// case "deliveries":
+			// 	c.Params = append(c.Params, gin.Param{Key: "id", Value: c.Param("subId")})
+			// 	saleCtrl.DestroyDelivery(c)
+
 			case "deliveries":
-				c.Params = append(c.Params, gin.Param{Key: "id", Value: c.Param("subId")})
-				saleCtrl.DestroyDelivery(c)
+				c.Params = gin.Params{{Key: "id", Value: c.Param("subId")}}
+				saleCtrl.UpdateDelivery(c)
+			// case "payments":
+			// 	c.Params = append(c.Params, gin.Param{Key: "paymentId", Value: c.Param("subId")})
+			// 	saleCtrl.DestroyPayment(c)
+
 			case "payments":
-				c.Params = append(c.Params, gin.Param{Key: "paymentId", Value: c.Param("subId")})
-				saleCtrl.DestroyPayment(c)
+				c.Params = gin.Params{{Key: "paymentId", Value: c.Param("subId")}}
+				saleCtrl.UpdatePayment(c)
 			default:
 				c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Endpoint tidak ditemukan."})
 			}
 		})
-		api.POST("/sales/:id/:subId/return", func(c *gin.Context) {
+		// api.POST("/sales/:id/:subId/return", func(c *gin.Context) {
+		// 	if c.Param("id") == "deliveries" {
+		// 		c.Params = append(c.Params, gin.Param{Key: "id", Value: c.Param("subId")})
+		// 		saleCtrl.ReturnDelivery(c)
+		// 		return
+		// 	}
+		// 	c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Endpoint tidak ditemukan."})
+		// })
+
+		api.POST("/sales/:id/:action/return", func(c *gin.Context) {
 			if c.Param("id") == "deliveries" {
-				c.Params = append(c.Params, gin.Param{Key: "id", Value: c.Param("subId")})
+				c.Params = gin.Params{{Key: "id", Value: c.Param("action")}}
 				saleCtrl.ReturnDelivery(c)
 				return
 			}
