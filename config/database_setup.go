@@ -193,7 +193,7 @@ func ConnectDatabase() {
 	}
 
 	// 6. AutoMigrate HANYA dijalankan jika RUN_AUTO_MIGRATE=true (hindari timeout cold start di Vercel)
-	if os.Getenv("RUN_AUTO_MIGRATE") == "false" {
+	if os.Getenv("RUN_AUTO_MIGRATE") == "true" {
 		err = database.AutoMigrate(
 			&models.Account{},
 			&models.Journal{},
