@@ -508,6 +508,298 @@
 // 	app.ServeHTTP(w, r)
 // }
 
+// // api/index.go
+// package api
+
+// import (
+// 	"embed"
+// 	"html/template"
+// 	"net/http"
+// 	"sync"
+
+// 	"github.com/gin-gonic/gin"
+
+// 	"accounting-be/config"
+// 	"accounting-be/controllers"
+// 	"accounting-be/middleware"
+// )
+
+// //go:embed templates/*
+// var tmplFS embed.FS
+
+// var app *gin.Engine
+// var initOnce sync.Once
+
+// func setupApp() {
+// 	// 1. Inisialisasi Database MySQL secara tertunda
+// 	config.ConnectDatabase()
+
+// 	gin.SetMode(gin.ReleaseMode)
+// 	app = gin.Default()
+
+// 	// CORS Middleware
+// 	app.Use(func(c *gin.Context) {
+// 		c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
+// 		c.Writer.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+// 		c.Writer.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+// 		if c.Request.Method == "OPTIONS" {
+// 			c.AbortWithStatus(204)
+// 			return
+// 		}
+// 		c.Next()
+// 	})
+
+// 	// 2. Setup Template & Static Uploads
+// 	templ := template.Must(template.New("").ParseFS(tmplFS, "templates/*.tmpl"))
+// 	app.SetHTMLTemplate(templ)
+// 	app.Static("/uploads", "./uploads")
+
+// 	// 3. Inisialisasi Controller (pointer agar mutex/cache tidak ter-copy)
+// 	authCtrl := &controllers.AuthController{DB: config.DB}
+// 	dashboardCtrl := &controllers.DashboardController{DB: config.DB}
+// 	approvalCtrl := &controllers.ApprovalController{DB: config.DB}
+// 	auditLogCtrl := &controllers.AuditLogController{DB: config.DB}
+// 	accountCtrl := &controllers.AccountController{DB: config.DB}
+// 	journalCtrl := &controllers.JournalController{DB: config.DB}
+// 	productCtrl := &controllers.ProductController{DB: config.DB}
+// 	categoryCtrl := &controllers.CategoryController{DB: config.DB}
+// 	contactCtrl := &controllers.ContactController{DB: config.DB}
+// 	purchaseCtrl := &controllers.PurchaseController{DB: config.DB}
+// 	saleCtrl := &controllers.SaleController{DB: config.DB}
+// 	reportCtrl := &controllers.ReportController{DB: config.DB}
+// 	expenseCtrl := &controllers.ExpenseController{DB: config.DB}
+// 	settingCtrl := &controllers.SettingController{DB: config.DB}
+// 	assetCtrl := &controllers.FixedAssetController{DB: config.DB}
+// 	warehouseCtrl := &controllers.WarehouseController{DB: config.DB}
+// 	inventoryCtrl := &controllers.InventoryController{DB: config.DB}
+// 	payrollCtrl := &controllers.PayrollController{DB: config.DB}
+// 	profileCtrl := &controllers.ProfileController{DB: config.DB}
+// 	faqCtrl := &controllers.FAQController{DB: config.DB}
+
+// 	// 4. Root Welcome Page
+// 	app.GET("/", func(c *gin.Context) {
+// 		c.HTML(http.StatusOK, "welcome.tmpl", gin.H{
+// 			"title": "Welcome to Go ERP Backend",
+// 		})
+// 	})
+
+// 	// === RUTE TERBUKA (TIDAK BUTUH LOGIN) ===
+// 	authRoutes := app.Group("/api/auth")
+// 	{
+// 		authRoutes.POST("/login", authCtrl.Login)
+// 		authRoutes.POST("/register", authCtrl.Register)
+// 	}
+// 	// Alias kompatibilitas Mobile (/api/login & /api/register)
+// 	app.POST("/api/login", authCtrl.Login)
+// 	app.POST("/api/register", authCtrl.Register)
+
+// 	// === RUTE TERLINDUNGI (WAJIB BEARER JWT) ===
+// 	api := app.Group("/api")
+// 	api.Use(middleware.JWTAuthMiddleware())
+// 	{
+// 		api.GET("/ping", func(c *gin.Context) {
+// 			c.JSON(http.StatusOK, gin.H{"status": "success", "message": "Backend Go berjalan di Vercel!"})
+// 		})
+
+// 		// --- Auth Session ---
+// 		api.GET("/auth/me", authCtrl.Me)
+// 		api.POST("/auth/logout", authCtrl.Logout)
+// 		api.POST("/logout", authCtrl.Logout) // Alias Mobile
+
+// 		// --- Dashboard, Notifikasi & Kalender ---
+// 		api.GET("/dashboard", dashboardCtrl.GetDashboard)
+// 		api.GET("/global-notifications", dashboardCtrl.GlobalNotifications)
+// 		api.GET("/calendar/feed.ics", dashboardCtrl.CalendarFeed)
+
+// 		// --- Pusat Persetujuan (Approvals) ---
+// 		api.GET("/approvals", approvalCtrl.GetPendingApprovals)
+// 		api.POST("/approvals/:type/:id/approve", approvalCtrl.Approve)
+// 		api.POST("/approvals/:type/:id/reject", approvalCtrl.Reject)
+
+// 		// --- Penjualan (Sales) — Statis di atas :id ---
+// 		api.GET("/sales", saleCtrl.GetSales)
+// 		api.POST("/sales", saleCtrl.CreateSale)
+// 		api.GET("/sales/overview", saleCtrl.GetSalesOverview)
+// 		api.GET("/sales/deliveries", saleCtrl.ShowDeliveries)
+// 		api.POST("/sales/deliveries", saleCtrl.Deliver)
+// 		api.PUT("/sales/deliveries/:id", saleCtrl.UpdateDelivery)
+// 		api.DELETE("/sales/deliveries/:id", saleCtrl.DestroyDelivery)
+// 		api.POST("/sales/deliveries/:id/return", saleCtrl.ReturnDelivery)
+// 		api.GET("/sales/invoices", saleCtrl.ShowInvoices)
+// 		api.PUT("/sales/payments/:paymentId", saleCtrl.UpdatePayment)
+// 		api.DELETE("/sales/payments/:paymentId", saleCtrl.DestroyPayment)
+// 		api.GET("/sales/aging", saleCtrl.GetReceivableAging)
+// 		api.GET("/sales/efaktur", saleCtrl.ExportEfaktur)
+// 		api.GET("/sales/:id", saleCtrl.ShowSale)
+// 		api.PUT("/sales/:id", saleCtrl.UpdateSale)
+// 		api.DELETE("/sales/:id", saleCtrl.DeleteSale)
+// 		api.POST("/sales/:id/deliver", saleCtrl.DeliverSale)
+// 		api.PUT("/sales/:id/deliver", saleCtrl.DeliverSale) // Alias lama
+// 		api.POST("/sales/:id/invoice", saleCtrl.CreateInvoice)
+// 		api.PUT("/sales/:id/invoice", saleCtrl.CreateInvoice) // Alias lama
+// 		api.POST("/sales/:id/approve", saleCtrl.ApproveSale)
+// 		api.POST("/sales/:id/reject", saleCtrl.RejectSale)
+// 		api.POST("/sales/:id/return", saleCtrl.ProcessReturn)
+// 		api.POST("/sales/:id/convert", saleCtrl.ConvertToSO)
+
+// 		// --- Pembelian (Purchases) — Statis di atas :id ---
+// 		api.GET("/purchases", purchaseCtrl.GetPurchases)
+// 		api.POST("/purchases", purchaseCtrl.CreatePurchase)
+// 		api.GET("/purchases/overview", purchaseCtrl.GetPurchasesOverview)
+// 		api.GET("/purchases/deliveries", purchaseCtrl.ShowDeliveries)
+// 		api.GET("/purchases/bills", purchaseCtrl.ShowBills)
+// 		api.PUT("/purchases/payments/:paymentId", purchaseCtrl.UpdatePayment)
+// 		api.DELETE("/purchases/payments/:paymentId", purchaseCtrl.DestroyPayment)
+// 		api.GET("/purchases/aging", purchaseCtrl.GetPayableAging)
+// 		api.GET("/purchases/:id", purchaseCtrl.ShowPurchase)
+// 		api.PUT("/purchases/:id", purchaseCtrl.UpdatePurchase)
+// 		api.DELETE("/purchases/:id", purchaseCtrl.DeletePurchase)
+// 		api.POST("/purchases/:id/receive", purchaseCtrl.ReceivePurchase)
+// 		api.PUT("/purchases/:id/receive", purchaseCtrl.ReceivePurchase) // Alias lama
+// 		api.DELETE("/purchases/:id/receive", purchaseCtrl.CancelReceive)
+// 		api.PUT("/purchases/:id/delivery", purchaseCtrl.UpdateDelivery)
+// 		api.POST("/purchases/:id/bill", purchaseCtrl.CreateBill)
+// 		api.PUT("/purchases/:id/bill", purchaseCtrl.CreateBill) // Alias lama
+// 		api.POST("/purchases/:id/approve", purchaseCtrl.ApprovePurchase)
+// 		api.POST("/purchases/:id/reject", purchaseCtrl.RejectPurchase)
+// 		api.POST("/purchases/:id/return", purchaseCtrl.ProcessReturn)
+// 		api.POST("/purchases/:id/convert", purchaseCtrl.ConvertToPO)
+
+// 		// --- Biaya & KBD (Expenses) — Statis di atas :id ---
+// 		api.GET("/expenses", expenseCtrl.GetExpenses)
+// 		api.POST("/expenses", expenseCtrl.CreateExpense)
+// 		api.POST("/expenses/pay-kbd", expenseCtrl.PayByKbd)
+// 		api.POST("/expenses/reimbursement", expenseCtrl.CreateReimbursement)
+// 		api.POST("/expenses/upload-proof-kbd", expenseCtrl.UploadProofByKbd)
+// 		api.GET("/expenses/export-kbd", expenseCtrl.ExportKbd)
+// 		api.POST("/expenses/:id/pay", expenseCtrl.PayExpense)
+// 		api.POST("/expenses/:id/upload-proof", expenseCtrl.UploadProof)
+// 		api.PUT("/expenses/:id", expenseCtrl.UpdateExpense)
+// 		api.DELETE("/expenses/:id", expenseCtrl.DeleteExpense)
+
+// 		// --- Produk & Kartu Stok (Products) — Statis di atas :id ---
+// 		api.GET("/products/export", productCtrl.ExportProducts)
+// 		api.GET("/products", productCtrl.GetProducts)
+// 		api.POST("/products", productCtrl.CreateProduct)
+// 		api.GET("/products/:id", productCtrl.GetProductDetail)
+// 		api.PUT("/products/:id", productCtrl.UpdateProduct)
+// 		api.POST("/products/:id", productCtrl.UpdateProduct) // Kompatibilitas multipart/form-data
+// 		api.DELETE("/products/:id", productCtrl.DeleteProduct)
+// 		api.GET("/products/:id/export-ledger", productCtrl.ExportLedger)
+
+// 		// --- Inventori (Inventory) — Statis di atas :id ---
+// 		api.GET("/inventory/dashboard", inventoryCtrl.Dashboard)
+// 		api.GET("/inventory/current-stock", inventoryCtrl.GetCurrentStock)
+// 		api.GET("/inventory/stock-in", inventoryCtrl.StockInIndex)
+// 		api.POST("/inventory/stock-in", inventoryCtrl.StockIn)
+// 		api.GET("/inventory/stock-out", inventoryCtrl.StockOutIndex)
+// 		api.POST("/inventory/stock-out", inventoryCtrl.StockOut)
+// 		api.GET("/inventory/report", inventoryCtrl.Report)
+// 		api.GET("/inventory/report/export", inventoryCtrl.ExportReport)
+// 		api.POST("/inventory/adjust", inventoryCtrl.AdjustStock)
+// 		api.POST("/inventory/transfer", inventoryCtrl.TransferStock)
+// 		api.GET("/inventory/adjustments", inventoryCtrl.GetAdjustments) // Alias lama
+// 		api.GET("/inventory", inventoryCtrl.GetAdjustments)
+// 		api.POST("/inventory/:id/approve", inventoryCtrl.ApproveAdjustment)
+// 		api.PUT("/inventory/:id", inventoryCtrl.UpdateAdjustment)
+// 		api.DELETE("/inventory/:id", inventoryCtrl.DeleteAdjustment)
+
+// 		// --- Gudang (Warehouses) ---
+// 		api.GET("/warehouses", warehouseCtrl.GetWarehouses)
+// 		api.POST("/warehouses", warehouseCtrl.CreateWarehouse)
+// 		api.PUT("/warehouses/:id", warehouseCtrl.UpdateWarehouse)
+// 		api.DELETE("/warehouses/:id", warehouseCtrl.DeleteWarehouse)
+
+// 		// --- Aset Tetap (Fixed Assets) — Statis di atas :id ---
+// 		api.GET("/fixed-assets/export", assetCtrl.ExportAssets)
+// 		api.GET("/fixed-assets", assetCtrl.GetAssets)
+// 		api.POST("/fixed-assets", assetCtrl.CreateAsset)
+// 		api.POST("/fixed-assets/depreciate-all", assetCtrl.DepreciateAll)
+// 		api.POST("/fixed-assets/:id/depreciate", assetCtrl.DepreciateAsset)
+// 		api.PUT("/fixed-assets/:id/depreciate", assetCtrl.DepreciateAsset) // Alias lama
+
+// 		// --- Kas, Bank & Jurnal (Journals) — Statis di atas :id ---
+// 		api.GET("/banks", accountCtrl.GetBanks)
+// 		api.GET("/journals/export", journalCtrl.ExportJournals)
+// 		api.GET("/journals/ledger", journalCtrl.GetGeneralLedger)
+// 		api.GET("/journals/reconciliation", journalCtrl.GetReconciliation)
+// 		api.POST("/journals/reconciliation/save", journalCtrl.SaveReconciliation)
+// 		api.POST("/journals/reconciliation/adjust", journalCtrl.ReconciliationAdjust)
+// 		api.GET("/journals/memorial", journalCtrl.MemorialIndex)
+// 		api.GET("/journals/mutations", journalCtrl.GetBankMutations) // Alias lama
+// 		api.GET("/journals", journalCtrl.GetBankMutations)
+// 		api.POST("/journals", journalCtrl.CreateJournal)
+// 		api.PUT("/journals/:id", journalCtrl.UpdateJournal)
+// 		api.DELETE("/journals/:id", journalCtrl.DeleteJournal)
+
+// 		// --- Chart of Accounts (Accounts) ---
+// 		api.GET("/accounts/export", accountCtrl.ExportAccounts)
+// 		api.GET("/accounts", accountCtrl.GetChartOfAccounts)
+// 		api.GET("/accounts/:code/activities", accountCtrl.GetAccountActivities)
+// 		api.POST("/accounts", accountCtrl.CreateAccount)
+// 		api.PUT("/accounts/:code", accountCtrl.UpdateAccount)
+// 		api.DELETE("/accounts/:code", accountCtrl.DeleteAccount)
+// 		api.POST("/accounts/:code/toggle-report-exclude", accountCtrl.ToggleReportExclude)
+
+// 		// --- Kontak (Contacts) — Statis di atas :id ---
+// 		api.GET("/contacts/export", contactCtrl.ExportContacts)
+// 		api.GET("/contacts", contactCtrl.GetContacts)
+// 		api.POST("/contacts", contactCtrl.CreateContact)
+// 		api.PUT("/contacts/:id", contactCtrl.UpdateContact)
+// 		api.DELETE("/contacts/:id", contactCtrl.DeleteContact)
+
+// 		// --- Kategori (Categories) ---
+// 		api.GET("/categories", categoryCtrl.GetCategories)
+// 		api.POST("/categories", categoryCtrl.CreateCategory)
+// 		api.PUT("/categories/:id", categoryCtrl.UpdateCategory)
+// 		api.DELETE("/categories/:id", categoryCtrl.DeleteCategory)
+
+// 		// --- Penggajian (Payroll) ---
+// 		api.GET("/payroll", payrollCtrl.GetPayrollOverview)
+// 		api.POST("/payroll/employees", payrollCtrl.StoreEmployee)
+// 		api.PUT("/payroll/employees/:id", payrollCtrl.UpdateEmployee)
+// 		api.DELETE("/payroll/employees/:id", payrollCtrl.DestroyEmployee)
+// 		api.POST("/payroll/process", payrollCtrl.ProcessPayroll)
+// 		api.GET("/payroll/:id/slip/:employee_id", payrollCtrl.GetPayrollSlip)
+
+// 		// --- Laporan Keuangan (Reports) ---
+// 		api.GET("/reports/export", reportCtrl.ExportReport)
+// 		api.GET("/reports", reportCtrl.GetFinancialReport)
+
+// 		// --- Activity / Audit Logs ---
+// 		api.GET("/audit-logs", auditLogCtrl.Index)
+
+// 		// --- Pengaturan & RBAC (Settings) ---
+// 		api.GET("/settings", settingCtrl.GetSettings)
+// 		api.PUT("/settings", settingCtrl.UpdateSettings)
+// 		api.GET("/settings/roles", settingCtrl.GetRolePermissions)
+// 		api.PUT("/settings/roles", settingCtrl.UpdateRolePermissions)
+// 		api.GET("/settings/users", settingCtrl.GetUsers)
+// 		api.PUT("/settings/users/:id", settingCtrl.UpdateUserRole)
+// 		api.DELETE("/settings/users/:id", settingCtrl.DeleteUser)
+
+// 		// --- FAQ ---
+// 		api.GET("/faqs", faqCtrl.GetFAQs)
+// 		api.POST("/faqs", faqCtrl.CreateFAQ)
+// 		api.PUT("/faqs/:id", faqCtrl.UpdateFAQ)
+// 		api.DELETE("/faqs/:id", faqCtrl.DeleteFAQ)
+
+// 		// --- Profil Pengguna ---
+// 		api.GET("/profile", profileCtrl.GetProfile)
+// 		api.PUT("/profile", profileCtrl.UpdateProfile)
+// 		api.PUT("/profile/update", profileCtrl.UpdateProfile) // Alias Mobile
+// 	}
+// }
+
+// // Handler adalah Entry Point Vercel Serverless
+// func Handler(w http.ResponseWriter, r *http.Request) {
+// 	initOnce.Do(func() {
+// 		setupApp()
+// 	})
+
+// 	app.ServeHTTP(w, r)
+// }
+
 // api/index.go
 package api
 
@@ -589,7 +881,6 @@ func setupApp() {
 		authRoutes.POST("/login", authCtrl.Login)
 		authRoutes.POST("/register", authCtrl.Register)
 	}
-	// Alias kompatibilitas Mobile (/api/login & /api/register)
 	app.POST("/api/login", authCtrl.Login)
 	app.POST("/api/register", authCtrl.Register)
 
@@ -604,7 +895,7 @@ func setupApp() {
 		// --- Auth Session ---
 		api.GET("/auth/me", authCtrl.Me)
 		api.POST("/auth/logout", authCtrl.Logout)
-		api.POST("/logout", authCtrl.Logout) // Alias Mobile
+		api.POST("/logout", authCtrl.Logout)
 
 		// --- Dashboard, Notifikasi & Kalender ---
 		api.GET("/dashboard", dashboardCtrl.GetDashboard)
@@ -616,90 +907,226 @@ func setupApp() {
 		api.POST("/approvals/:type/:id/approve", approvalCtrl.Approve)
 		api.POST("/approvals/:type/:id/reject", approvalCtrl.Reject)
 
-		// --- Penjualan (Sales) — Statis di atas :id ---
+		// --- Penjualan (Sales) — Disatukan agar bebas konflik Radix Tree ---
 		api.GET("/sales", saleCtrl.GetSales)
 		api.POST("/sales", saleCtrl.CreateSale)
-		api.GET("/sales/overview", saleCtrl.GetSalesOverview)
-		api.GET("/sales/deliveries", saleCtrl.ShowDeliveries)
-		api.POST("/sales/deliveries", saleCtrl.Deliver)
-		api.PUT("/sales/deliveries/:id", saleCtrl.UpdateDelivery)
-		api.DELETE("/sales/deliveries/:id", saleCtrl.DestroyDelivery)
-		api.POST("/sales/deliveries/:id/return", saleCtrl.ReturnDelivery)
-		api.GET("/sales/invoices", saleCtrl.ShowInvoices)
-		api.PUT("/sales/payments/:paymentId", saleCtrl.UpdatePayment)
-		api.DELETE("/sales/payments/:paymentId", saleCtrl.DestroyPayment)
-		api.GET("/sales/aging", saleCtrl.GetReceivableAging)
-		api.GET("/sales/efaktur", saleCtrl.ExportEfaktur)
-		api.GET("/sales/:id", saleCtrl.ShowSale)
+		api.GET("/sales/:id", func(c *gin.Context) {
+			switch c.Param("id") {
+			case "overview":
+				saleCtrl.GetSalesOverview(c)
+			case "deliveries":
+				saleCtrl.ShowDeliveries(c)
+			case "invoices":
+				saleCtrl.ShowInvoices(c)
+			case "aging":
+				saleCtrl.GetReceivableAging(c)
+			case "efaktur":
+				saleCtrl.ExportEfaktur(c)
+			default:
+				saleCtrl.ShowSale(c)
+			}
+		})
+		api.POST("/sales/:id", func(c *gin.Context) {
+			if c.Param("id") == "deliveries" {
+				saleCtrl.Deliver(c)
+				return
+			}
+			c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Endpoint tidak ditemukan."})
+		})
 		api.PUT("/sales/:id", saleCtrl.UpdateSale)
 		api.DELETE("/sales/:id", saleCtrl.DeleteSale)
-		api.POST("/sales/:id/deliver", saleCtrl.DeliverSale)
-		api.PUT("/sales/:id/deliver", saleCtrl.DeliverSale) // Alias lama
-		api.POST("/sales/:id/invoice", saleCtrl.CreateInvoice)
-		api.PUT("/sales/:id/invoice", saleCtrl.CreateInvoice) // Alias lama
-		api.POST("/sales/:id/approve", saleCtrl.ApproveSale)
-		api.POST("/sales/:id/reject", saleCtrl.RejectSale)
-		api.POST("/sales/:id/return", saleCtrl.ProcessReturn)
-		api.POST("/sales/:id/convert", saleCtrl.ConvertToSO)
+		api.POST("/sales/:id/:action", func(c *gin.Context) {
+			switch c.Param("action") {
+			case "deliver":
+				saleCtrl.DeliverSale(c)
+			case "invoice":
+				saleCtrl.CreateInvoice(c)
+			case "approve":
+				saleCtrl.ApproveSale(c)
+			case "reject":
+				saleCtrl.RejectSale(c)
+			case "return":
+				saleCtrl.ProcessReturn(c)
+			case "convert":
+				saleCtrl.ConvertToSO(c)
+			default:
+				c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Endpoint tidak ditemukan."})
+			}
+		})
+		api.PUT("/sales/:id/:subId", func(c *gin.Context) {
+			switch c.Param("id") {
+			case "deliveries":
+				c.Params = append(c.Params, gin.Param{Key: "id", Value: c.Param("subId")})
+				saleCtrl.UpdateDelivery(c)
+			case "payments":
+				c.Params = append(c.Params, gin.Param{Key: "paymentId", Value: c.Param("subId")})
+				saleCtrl.UpdatePayment(c)
+			default:
+				switch c.Param("subId") {
+				case "deliver":
+					saleCtrl.DeliverSale(c)
+				case "invoice":
+					saleCtrl.CreateInvoice(c)
+				default:
+					c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Endpoint tidak ditemukan."})
+				}
+			}
+		})
+		api.DELETE("/sales/:id/:subId", func(c *gin.Context) {
+			switch c.Param("id") {
+			case "deliveries":
+				c.Params = append(c.Params, gin.Param{Key: "id", Value: c.Param("subId")})
+				saleCtrl.DestroyDelivery(c)
+			case "payments":
+				c.Params = append(c.Params, gin.Param{Key: "paymentId", Value: c.Param("subId")})
+				saleCtrl.DestroyPayment(c)
+			default:
+				c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Endpoint tidak ditemukan."})
+			}
+		})
+		api.POST("/sales/:id/:subId/return", func(c *gin.Context) {
+			if c.Param("id") == "deliveries" {
+				c.Params = append(c.Params, gin.Param{Key: "id", Value: c.Param("subId")})
+				saleCtrl.ReturnDelivery(c)
+				return
+			}
+			c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Endpoint tidak ditemukan."})
+		})
 
-		// --- Pembelian (Purchases) — Statis di atas :id ---
+		// --- Pembelian (Purchases) — Disatukan agar bebas konflik Radix Tree ---
 		api.GET("/purchases", purchaseCtrl.GetPurchases)
 		api.POST("/purchases", purchaseCtrl.CreatePurchase)
-		api.GET("/purchases/overview", purchaseCtrl.GetPurchasesOverview)
-		api.GET("/purchases/deliveries", purchaseCtrl.ShowDeliveries)
-		api.GET("/purchases/bills", purchaseCtrl.ShowBills)
-		api.PUT("/purchases/payments/:paymentId", purchaseCtrl.UpdatePayment)
-		api.DELETE("/purchases/payments/:paymentId", purchaseCtrl.DestroyPayment)
-		api.GET("/purchases/aging", purchaseCtrl.GetPayableAging)
-		api.GET("/purchases/:id", purchaseCtrl.ShowPurchase)
+		api.GET("/purchases/:id", func(c *gin.Context) {
+			switch c.Param("id") {
+			case "overview":
+				purchaseCtrl.GetPurchasesOverview(c)
+			case "deliveries":
+				purchaseCtrl.ShowDeliveries(c)
+			case "bills":
+				purchaseCtrl.ShowBills(c)
+			case "aging":
+				purchaseCtrl.GetPayableAging(c)
+			default:
+				purchaseCtrl.ShowPurchase(c)
+			}
+		})
 		api.PUT("/purchases/:id", purchaseCtrl.UpdatePurchase)
 		api.DELETE("/purchases/:id", purchaseCtrl.DeletePurchase)
-		api.POST("/purchases/:id/receive", purchaseCtrl.ReceivePurchase)
-		api.PUT("/purchases/:id/receive", purchaseCtrl.ReceivePurchase) // Alias lama
-		api.DELETE("/purchases/:id/receive", purchaseCtrl.CancelReceive)
-		api.PUT("/purchases/:id/delivery", purchaseCtrl.UpdateDelivery)
-		api.POST("/purchases/:id/bill", purchaseCtrl.CreateBill)
-		api.PUT("/purchases/:id/bill", purchaseCtrl.CreateBill) // Alias lama
-		api.POST("/purchases/:id/approve", purchaseCtrl.ApprovePurchase)
-		api.POST("/purchases/:id/reject", purchaseCtrl.RejectPurchase)
-		api.POST("/purchases/:id/return", purchaseCtrl.ProcessReturn)
-		api.POST("/purchases/:id/convert", purchaseCtrl.ConvertToPO)
+		api.POST("/purchases/:id/:action", func(c *gin.Context) {
+			switch c.Param("action") {
+			case "receive":
+				purchaseCtrl.ReceivePurchase(c)
+			case "bill":
+				purchaseCtrl.CreateBill(c)
+			case "approve":
+				purchaseCtrl.ApprovePurchase(c)
+			case "reject":
+				purchaseCtrl.RejectPurchase(c)
+			case "return":
+				purchaseCtrl.ProcessReturn(c)
+			case "convert":
+				purchaseCtrl.ConvertToPO(c)
+			default:
+				c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Endpoint tidak ditemukan."})
+			}
+		})
+		api.PUT("/purchases/:id/:subId", func(c *gin.Context) {
+			if c.Param("id") == "payments" {
+				c.Params = append(c.Params, gin.Param{Key: "paymentId", Value: c.Param("subId")})
+				purchaseCtrl.UpdatePayment(c)
+				return
+			}
+			switch c.Param("subId") {
+			case "receive":
+				purchaseCtrl.ReceivePurchase(c)
+			case "delivery":
+				purchaseCtrl.UpdateDelivery(c)
+			case "bill":
+				purchaseCtrl.CreateBill(c)
+			default:
+				c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Endpoint tidak ditemukan."})
+			}
+		})
+		api.DELETE("/purchases/:id/:subId", func(c *gin.Context) {
+			if c.Param("id") == "payments" {
+				c.Params = append(c.Params, gin.Param{Key: "paymentId", Value: c.Param("subId")})
+				purchaseCtrl.DestroyPayment(c)
+				return
+			}
+			if c.Param("subId") == "receive" {
+				purchaseCtrl.CancelReceive(c)
+				return
+			}
+			c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Endpoint tidak ditemukan."})
+		})
 
-		// --- Biaya & KBD (Expenses) — Statis di atas :id ---
+		// --- Biaya & KBD (Expenses) — Disatukan agar bebas konflik Radix Tree ---
 		api.GET("/expenses", expenseCtrl.GetExpenses)
-		api.POST("/expenses", expenseCtrl.CreateExpense)
-		api.POST("/expenses/pay-kbd", expenseCtrl.PayByKbd)
-		api.POST("/expenses/reimbursement", expenseCtrl.CreateReimbursement)
-		api.POST("/expenses/upload-proof-kbd", expenseCtrl.UploadProofByKbd)
 		api.GET("/expenses/export-kbd", expenseCtrl.ExportKbd)
-		api.POST("/expenses/:id/pay", expenseCtrl.PayExpense)
-		api.POST("/expenses/:id/upload-proof", expenseCtrl.UploadProof)
+		api.POST("/expenses", expenseCtrl.CreateExpense)
+		api.POST("/expenses/:id", func(c *gin.Context) {
+			switch c.Param("id") {
+			case "pay-kbd":
+				expenseCtrl.PayByKbd(c)
+			case "reimbursement":
+				expenseCtrl.CreateReimbursement(c)
+			case "upload-proof-kbd":
+				expenseCtrl.UploadProofByKbd(c)
+			default:
+				c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Endpoint tidak ditemukan."})
+			}
+		})
+		api.POST("/expenses/:id/:action", func(c *gin.Context) {
+			switch c.Param("action") {
+			case "pay":
+				expenseCtrl.PayExpense(c)
+			case "upload-proof":
+				expenseCtrl.UploadProof(c)
+			default:
+				c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Endpoint tidak ditemukan."})
+			}
+		})
 		api.PUT("/expenses/:id", expenseCtrl.UpdateExpense)
 		api.DELETE("/expenses/:id", expenseCtrl.DeleteExpense)
 
-		// --- Produk & Kartu Stok (Products) — Statis di atas :id ---
-		api.GET("/products/export", productCtrl.ExportProducts)
+		// --- Produk & Kartu Stok (Products) — Disatukan agar bebas konflik ---
 		api.GET("/products", productCtrl.GetProducts)
 		api.POST("/products", productCtrl.CreateProduct)
-		api.GET("/products/:id", productCtrl.GetProductDetail)
+		api.GET("/products/:id", func(c *gin.Context) {
+			if c.Param("id") == "export" {
+				productCtrl.ExportProducts(c)
+				return
+			}
+			productCtrl.GetProductDetail(c)
+		})
 		api.PUT("/products/:id", productCtrl.UpdateProduct)
-		api.POST("/products/:id", productCtrl.UpdateProduct) // Kompatibilitas multipart/form-data
+		api.POST("/products/:id", productCtrl.UpdateProduct)
 		api.DELETE("/products/:id", productCtrl.DeleteProduct)
 		api.GET("/products/:id/export-ledger", productCtrl.ExportLedger)
 
-		// --- Inventori (Inventory) — Statis di atas :id ---
+		// --- Inventori (Inventory) — Disatukan agar bebas konflik ---
+		api.GET("/inventory", inventoryCtrl.GetAdjustments)
 		api.GET("/inventory/dashboard", inventoryCtrl.Dashboard)
 		api.GET("/inventory/current-stock", inventoryCtrl.GetCurrentStock)
 		api.GET("/inventory/stock-in", inventoryCtrl.StockInIndex)
-		api.POST("/inventory/stock-in", inventoryCtrl.StockIn)
 		api.GET("/inventory/stock-out", inventoryCtrl.StockOutIndex)
-		api.POST("/inventory/stock-out", inventoryCtrl.StockOut)
 		api.GET("/inventory/report", inventoryCtrl.Report)
 		api.GET("/inventory/report/export", inventoryCtrl.ExportReport)
-		api.POST("/inventory/adjust", inventoryCtrl.AdjustStock)
-		api.POST("/inventory/transfer", inventoryCtrl.TransferStock)
-		api.GET("/inventory/adjustments", inventoryCtrl.GetAdjustments) // Alias lama
-		api.GET("/inventory", inventoryCtrl.GetAdjustments)
+		api.GET("/inventory/adjustments", inventoryCtrl.GetAdjustments)
+		api.POST("/inventory/:id", func(c *gin.Context) {
+			switch c.Param("id") {
+			case "stock-in":
+				inventoryCtrl.StockIn(c)
+			case "stock-out":
+				inventoryCtrl.StockOut(c)
+			case "adjust":
+				inventoryCtrl.AdjustStock(c)
+			case "transfer":
+				inventoryCtrl.TransferStock(c)
+			default:
+				c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Endpoint tidak ditemukan."})
+			}
+		})
 		api.POST("/inventory/:id/approve", inventoryCtrl.ApproveAdjustment)
 		api.PUT("/inventory/:id", inventoryCtrl.UpdateAdjustment)
 		api.DELETE("/inventory/:id", inventoryCtrl.DeleteAdjustment)
@@ -710,15 +1137,21 @@ func setupApp() {
 		api.PUT("/warehouses/:id", warehouseCtrl.UpdateWarehouse)
 		api.DELETE("/warehouses/:id", warehouseCtrl.DeleteWarehouse)
 
-		// --- Aset Tetap (Fixed Assets) — Statis di atas :id ---
-		api.GET("/fixed-assets/export", assetCtrl.ExportAssets)
+		// --- Aset Tetap (Fixed Assets) — Disatukan agar bebas konflik ---
 		api.GET("/fixed-assets", assetCtrl.GetAssets)
+		api.GET("/fixed-assets/export", assetCtrl.ExportAssets)
 		api.POST("/fixed-assets", assetCtrl.CreateAsset)
-		api.POST("/fixed-assets/depreciate-all", assetCtrl.DepreciateAll)
+		api.POST("/fixed-assets/:id", func(c *gin.Context) {
+			if c.Param("id") == "depreciate-all" {
+				assetCtrl.DepreciateAll(c)
+				return
+			}
+			c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Endpoint tidak ditemukan."})
+		})
 		api.POST("/fixed-assets/:id/depreciate", assetCtrl.DepreciateAsset)
-		api.PUT("/fixed-assets/:id/depreciate", assetCtrl.DepreciateAsset) // Alias lama
+		api.PUT("/fixed-assets/:id/depreciate", assetCtrl.DepreciateAsset)
 
-		// --- Kas, Bank & Jurnal (Journals) — Statis di atas :id ---
+		// --- Kas, Bank & Jurnal (Journals) ---
 		api.GET("/banks", accountCtrl.GetBanks)
 		api.GET("/journals/export", journalCtrl.ExportJournals)
 		api.GET("/journals/ledger", journalCtrl.GetGeneralLedger)
@@ -726,22 +1159,28 @@ func setupApp() {
 		api.POST("/journals/reconciliation/save", journalCtrl.SaveReconciliation)
 		api.POST("/journals/reconciliation/adjust", journalCtrl.ReconciliationAdjust)
 		api.GET("/journals/memorial", journalCtrl.MemorialIndex)
-		api.GET("/journals/mutations", journalCtrl.GetBankMutations) // Alias lama
+		api.GET("/journals/mutations", journalCtrl.GetBankMutations)
 		api.GET("/journals", journalCtrl.GetBankMutations)
 		api.POST("/journals", journalCtrl.CreateJournal)
 		api.PUT("/journals/:id", journalCtrl.UpdateJournal)
 		api.DELETE("/journals/:id", journalCtrl.DeleteJournal)
 
-		// --- Chart of Accounts (Accounts) ---
-		api.GET("/accounts/export", accountCtrl.ExportAccounts)
+		// --- Chart of Accounts (Accounts) — Disatukan agar bebas konflik ---
 		api.GET("/accounts", accountCtrl.GetChartOfAccounts)
+		api.GET("/accounts/:code", func(c *gin.Context) {
+			if c.Param("code") == "export" {
+				accountCtrl.ExportAccounts(c)
+				return
+			}
+			c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Endpoint tidak ditemukan."})
+		})
 		api.GET("/accounts/:code/activities", accountCtrl.GetAccountActivities)
 		api.POST("/accounts", accountCtrl.CreateAccount)
 		api.PUT("/accounts/:code", accountCtrl.UpdateAccount)
 		api.DELETE("/accounts/:code", accountCtrl.DeleteAccount)
 		api.POST("/accounts/:code/toggle-report-exclude", accountCtrl.ToggleReportExclude)
 
-		// --- Kontak (Contacts) — Statis di atas :id ---
+		// --- Kontak (Contacts) ---
 		api.GET("/contacts/export", contactCtrl.ExportContacts)
 		api.GET("/contacts", contactCtrl.GetContacts)
 		api.POST("/contacts", contactCtrl.CreateContact)
@@ -787,7 +1226,7 @@ func setupApp() {
 		// --- Profil Pengguna ---
 		api.GET("/profile", profileCtrl.GetProfile)
 		api.PUT("/profile", profileCtrl.UpdateProfile)
-		api.PUT("/profile/update", profileCtrl.UpdateProfile) // Alias Mobile
+		api.PUT("/profile/update", profileCtrl.UpdateProfile)
 	}
 }
 
