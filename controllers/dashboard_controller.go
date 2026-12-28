@@ -582,10 +582,17 @@ func (dc *DashboardController) GetDashboard(c *gin.Context) {
 	labaBersih := pendapatanBulanIni - pengeluaranBulanIni
 
 	// 4. SALDO KAS & BANK (1 Query GROUP BY, hilangkan N+1 loop)
+	// bankAccounts := []BankAccountRow{}
+	// dc.DB.Table("accounts").
+	// 	Select("code, name").
+	// 	Where("(code LIKE '10%' OR code LIKE '11%') AND is_header = ?", false).
+	// 	Order("code ASC").
+	// 	Scan(&bankAccounts)
+
 	bankAccounts := []BankAccountRow{}
 	dc.DB.Table("accounts").
 		Select("code, name").
-		Where("(code LIKE '10%' OR code LIKE '11%') AND is_header = ?", false).
+		Where("(code LIKE '111%' OR code LIKE '112%') AND is_header = ?", false).
 		Order("code ASC").
 		Scan(&bankAccounts)
 

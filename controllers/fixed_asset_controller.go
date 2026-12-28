@@ -580,11 +580,18 @@ func (fac *FixedAssetController) loadAssetKeywordsMap(db *gorm.DB, assetIDs []ui
 		Name        string
 	}
 	var rows []kwRow
+	// db.Table("journals").
+	// 	Select("journals.reference_no, accounts.name").
+	// 	Joins("JOIN journal_entries ON journals.id = journal_entries.journal_id").
+	// 	Joins("JOIN accounts ON journal_entries.account_code = accounts.code").
+	// 	Where("journals.reference_no LIKE ? AND journal_entries.account_code LIKE ?", "AST-%", "20%").
+	// 	Scan(&rows)
+
 	db.Table("journals").
 		Select("journals.reference_no, accounts.name").
 		Joins("JOIN journal_entries ON journals.id = journal_entries.journal_id").
 		Joins("JOIN accounts ON journal_entries.account_code = accounts.code").
-		Where("journals.reference_no LIKE ? AND journal_entries.account_code LIKE ?", "AST-%", "20%").
+		Where("journals.reference_no LIKE ? AND journal_entries.account_code LIKE ?", "AST-%", "121.1%").
 		Scan(&rows)
 
 	for _, r := range rows {
@@ -723,19 +730,36 @@ func (fac *FixedAssetController) GetAssets(c *gin.Context) {
 			}
 		}
 
+		// var accounts []assetAccountOption
+		// fac.DB.Table("accounts").
+		// 	Select("code, name").
+		// 	Where("is_header = ? AND (code LIKE '10%' OR code LIKE '11%' OR code LIKE '20%')", false).
+		// 	Order("code ASC").
+		// 	Scan(&accounts)
+
+		// banks := []assetAccountOption{}
+		// assetAccounts := []assetAccountOption{}
+		// for _, a := range accounts {
+		// 	if strings.HasPrefix(a.Code, "10") || strings.HasPrefix(a.Code, "11") {
+		// 		banks = append(banks, a)
+		// 	} else if strings.HasPrefix(a.Code, "20") {
+		// 		assetAccounts = append(assetAccounts, a)
+		// 	}
+		// }
+
 		var accounts []assetAccountOption
 		fac.DB.Table("accounts").
 			Select("code, name").
-			Where("is_header = ? AND (code LIKE '10%' OR code LIKE '11%' OR code LIKE '20%')", false).
+			Where("is_header = ? AND (code LIKE '111%' OR code LIKE '112%' OR code LIKE '121.1%')", false).
 			Order("code ASC").
 			Scan(&accounts)
 
 		banks := []assetAccountOption{}
 		assetAccounts := []assetAccountOption{}
 		for _, a := range accounts {
-			if strings.HasPrefix(a.Code, "10") || strings.HasPrefix(a.Code, "11") {
+			if strings.HasPrefix(a.Code, "111") || strings.HasPrefix(a.Code, "112") {
 				banks = append(banks, a)
-			} else if strings.HasPrefix(a.Code, "20") {
+			} else if strings.HasPrefix(a.Code, "121.1") {
 				assetAccounts = append(assetAccounts, a)
 			}
 		}
@@ -938,18 +962,34 @@ func (fac *FixedAssetController) DepreciateAsset(c *gin.Context) {
 
 		keywordsMap := fac.loadAssetKeywordsMap(tx, []uint{asset.ID})
 
+		// var deprAccounts []assetAccountOption
+		// tx.Table("accounts").
+		// 	Select("code, name").
+		// 	Where("is_header = ? AND (code LIKE '21%' OR code LIKE '77%')", false).
+		// 	Order("code ASC").
+		// 	Scan(&deprAccounts)
+
+		// var accumCandidates, expCandidates []assetAccountOption
+		// for _, a := range deprAccounts {
+		// 	if strings.HasPrefix(a.Code, "21") {
+		// 		accumCandidates = append(accumCandidates, a)
+		// 	} else if strings.HasPrefix(a.Code, "77") {
+		// 		expCandidates = append(expCandidates, a)
+		// 	}
+		// }
+
 		var deprAccounts []assetAccountOption
 		tx.Table("accounts").
 			Select("code, name").
-			Where("is_header = ? AND (code LIKE '21%' OR code LIKE '77%')", false).
+			Where("is_header = ? AND (code LIKE '121.2%' OR code LIKE '516%')", false).
 			Order("code ASC").
 			Scan(&deprAccounts)
 
 		var accumCandidates, expCandidates []assetAccountOption
 		for _, a := range deprAccounts {
-			if strings.HasPrefix(a.Code, "21") {
+			if strings.HasPrefix(a.Code, "121.2") {
 				accumCandidates = append(accumCandidates, a)
-			} else if strings.HasPrefix(a.Code, "77") {
+			} else if strings.HasPrefix(a.Code, "516") {
 				expCandidates = append(expCandidates, a)
 			}
 		}
@@ -1051,18 +1091,34 @@ func (fac *FixedAssetController) DepreciateAll(c *gin.Context) {
 
 		alreadyDepreciatedMap := fac.getDepreciatedAssetMapForMonth(tx, targetMonth)
 
+		// var deprAccounts []assetAccountOption
+		// tx.Table("accounts").
+		// 	Select("code, name").
+		// 	Where("is_header = ? AND (code LIKE '21%' OR code LIKE '77%')", false).
+		// 	Order("code ASC").
+		// 	Scan(&deprAccounts)
+
+		// var accumCandidates, expCandidates []assetAccountOption
+		// for _, a := range deprAccounts {
+		// 	if strings.HasPrefix(a.Code, "21") {
+		// 		accumCandidates = append(accumCandidates, a)
+		// 	} else if strings.HasPrefix(a.Code, "77") {
+		// 		expCandidates = append(expCandidates, a)
+		// 	}
+		// }
+
 		var deprAccounts []assetAccountOption
 		tx.Table("accounts").
 			Select("code, name").
-			Where("is_header = ? AND (code LIKE '21%' OR code LIKE '77%')", false).
+			Where("is_header = ? AND (code LIKE '121.2%' OR code LIKE '516%')", false).
 			Order("code ASC").
 			Scan(&deprAccounts)
 
 		var accumCandidates, expCandidates []assetAccountOption
 		for _, a := range deprAccounts {
-			if strings.HasPrefix(a.Code, "21") {
+			if strings.HasPrefix(a.Code, "121.2") {
 				accumCandidates = append(accumCandidates, a)
-			} else if strings.HasPrefix(a.Code, "77") {
+			} else if strings.HasPrefix(a.Code, "516") {
 				expCandidates = append(expCandidates, a)
 			}
 		}

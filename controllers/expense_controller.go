@@ -1243,20 +1243,51 @@ func (ec *ExpenseController) resolvePphAccountCode(db *gorm.DB, requested, expen
 	descLower := strings.ToLower(description)
 	expCode := strings.TrimSpace(expenseAccCode)
 
+	// var preferred []string
+	// if expCode == "721" || expCode == "722" || expCode == "723" || expCode == "725" ||
+	// 	strings.Contains(descLower, "komisi") ||
+	// 	strings.Contains(descLower, "gaji") ||
+	// 	strings.Contains(descLower, "lembur") ||
+	// 	strings.Contains(descLower, "pph 21") {
+	// 	preferred = []string{"321", "323"}
+	// } else if expCode == "741" || expCode == "742" ||
+	// 	strings.Contains(descLower, "sewa") ||
+	// 	strings.Contains(descLower, "4(2)") ||
+	// 	strings.Contains(descLower, "4 (2)") {
+	// 	preferred = []string{"326", "323"}
+	// } else {
+	// 	preferred = []string{"323", "321"}
+	// }
+
+	// for _, pref := range preferred {
+	// 	var found models.Account
+	// 	if err := db.Select("code").Where("code = ? AND is_header = ?", pref, false).First(&found).Error; err == nil {
+	// 		return found.Code
+	// 	}
+	// }
+
+	// var anyPph models.Account
+	// if err := db.Select("code").
+	// 	Where("is_header = ? AND LOWER(name) LIKE ? AND (code LIKE '3%' OR code LIKE '2%')", false, "%pph%").
+	// 	Order("code ASC").
+	// 	First(&anyPph).Error; err == nil {
+	// 	return anyPph.Code
+	// }
+	// return ""
+
 	var preferred []string
-	if expCode == "721" || expCode == "722" || expCode == "723" || expCode == "725" ||
+	if expCode == "520.002" ||
 		strings.Contains(descLower, "komisi") ||
 		strings.Contains(descLower, "gaji") ||
 		strings.Contains(descLower, "lembur") ||
 		strings.Contains(descLower, "pph 21") {
-		preferred = []string{"321", "323"}
-	} else if expCode == "741" || expCode == "742" ||
-		strings.Contains(descLower, "sewa") ||
+		preferred = []string{"212.001", "212.003"}
+	} else if strings.Contains(descLower, "sewa") ||
 		strings.Contains(descLower, "4(2)") ||
 		strings.Contains(descLower, "4 (2)") {
-		preferred = []string{"326", "323"}
+		preferred = []string{"212.008", "212.003"}
 	} else {
-		preferred = []string{"323", "321"}
+		preferred = []string{"212.003", "212.001"}
 	}
 
 	for _, pref := range preferred {
@@ -1268,7 +1299,7 @@ func (ec *ExpenseController) resolvePphAccountCode(db *gorm.DB, requested, expen
 
 	var anyPph models.Account
 	if err := db.Select("code").
-		Where("is_header = ? AND LOWER(name) LIKE ? AND (code LIKE '3%' OR code LIKE '2%')", false, "%pph%").
+		Where("is_header = ? AND LOWER(name) LIKE ? AND code LIKE '212%'", false, "%pph%").
 		Order("code ASC").
 		First(&anyPph).Error; err == nil {
 		return anyPph.Code
@@ -1570,26 +1601,50 @@ func (ec *ExpenseController) GetExpenses(c *gin.Context) {
 			Code string `json:"code"`
 			Name string `json:"name"`
 		}
+		// var accounts []codeName
+		// ec.DB.Table("accounts").
+		// 	Select("code, name").
+		// 	Where("is_header = ? AND (code LIKE '7%' OR code LIKE '10%' OR code LIKE '11%' OR code LIKE '15%' OR code LIKE '32%' OR LOWER(name) LIKE '%ppn%' OR LOWER(name) LIKE '%pph%')", false).
+		// 	Order("code ASC").
+		// 	Scan(&accounts)
+
+		// expenseAccounts, paymentAccounts, ppnAccounts, pphAccounts := []codeName{}, []codeName{}, []codeName{}, []codeName{}
+		// for _, a := range accounts {
+		// 	lower := strings.ToLower(a.Name)
+		// 	if strings.HasPrefix(a.Code, "7") {
+		// 		expenseAccounts = append(expenseAccounts, a)
+		// 	}
+		// 	if strings.HasPrefix(a.Code, "10") || strings.HasPrefix(a.Code, "11") {
+		// 		paymentAccounts = append(paymentAccounts, a)
+		// 	}
+		// 	if strings.Contains(lower, "ppn") || strings.HasPrefix(a.Code, "15") {
+		// 		ppnAccounts = append(ppnAccounts, a)
+		// 	}
+		// 	if strings.Contains(lower, "pph") && (strings.HasPrefix(a.Code, "3") || strings.HasPrefix(a.Code, "2")) {
+		// 		pphAccounts = append(pphAccounts, a)
+		// 	}
+		// }
+
 		var accounts []codeName
 		ec.DB.Table("accounts").
 			Select("code, name").
-			Where("is_header = ? AND (code LIKE '7%' OR code LIKE '10%' OR code LIKE '11%' OR code LIKE '15%' OR code LIKE '32%' OR LOWER(name) LIKE '%ppn%' OR LOWER(name) LIKE '%pph%')", false).
+			Where("is_header = ? AND (code LIKE '5%' OR code LIKE '111%' OR code LIKE '112%' OR code LIKE '116%' OR code LIKE '212%' OR LOWER(name) LIKE '%ppn%' OR LOWER(name) LIKE '%pph%')", false).
 			Order("code ASC").
 			Scan(&accounts)
 
 		expenseAccounts, paymentAccounts, ppnAccounts, pphAccounts := []codeName{}, []codeName{}, []codeName{}, []codeName{}
 		for _, a := range accounts {
 			lower := strings.ToLower(a.Name)
-			if strings.HasPrefix(a.Code, "7") {
+			if strings.HasPrefix(a.Code, "5") {
 				expenseAccounts = append(expenseAccounts, a)
 			}
-			if strings.HasPrefix(a.Code, "10") || strings.HasPrefix(a.Code, "11") {
+			if strings.HasPrefix(a.Code, "111") || strings.HasPrefix(a.Code, "112") {
 				paymentAccounts = append(paymentAccounts, a)
 			}
-			if strings.Contains(lower, "ppn") || strings.HasPrefix(a.Code, "15") {
+			if strings.Contains(lower, "ppn") || strings.HasPrefix(a.Code, "116") {
 				ppnAccounts = append(ppnAccounts, a)
 			}
-			if strings.Contains(lower, "pph") && (strings.HasPrefix(a.Code, "3") || strings.HasPrefix(a.Code, "2")) {
+			if strings.Contains(lower, "pph") && strings.HasPrefix(a.Code, "212") {
 				pphAccounts = append(pphAccounts, a)
 			}
 		}

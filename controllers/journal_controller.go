@@ -1149,13 +1149,23 @@ func (jc *JournalController) GetBankMutations(c *gin.Context) {
 	if cached, _, ok := jc.getCache(suffix, refresh); ok {
 		payload = cached
 	} else {
+		// var banks []struct {
+		// 	Code string `json:"code"`
+		// 	Name string `json:"name"`
+		// }
+		// jc.DB.Table("accounts").
+		// 	Select("code, name").
+		// 	Where("(code LIKE '10%' OR code LIKE '11%') AND is_header = ?", false).
+		// 	Order("code ASC").
+		// 	Scan(&banks)
+
 		var banks []struct {
 			Code string `json:"code"`
 			Name string `json:"name"`
 		}
 		jc.DB.Table("accounts").
 			Select("code, name").
-			Where("(code LIKE '10%' OR code LIKE '11%') AND is_header = ?", false).
+			Where("(code LIKE '111%' OR code LIKE '112%') AND is_header = ?", false).
 			Order("code ASC").
 			Scan(&banks)
 
@@ -1763,6 +1773,30 @@ func (jc *JournalController) GetReconciliation(c *gin.Context) {
 	if cached, _, ok := jc.getCache(suffix, refresh); ok {
 		payload = cached
 	} else {
+		// type accOpt struct {
+		// 	Code string `json:"code"`
+		// 	Name string `json:"name"`
+		// }
+		// var allAccs []accOpt
+		// jc.DB.Table("accounts").
+		// 	Select("code, name").
+		// 	Where("is_header = ? AND (code LIKE '10%' OR code LIKE '11%' OR code LIKE '7%' OR code LIKE '8%' OR code LIKE '4%' OR code LIKE '9%')", false).
+		// 	Order("code ASC").
+		// 	Scan(&allAccs)
+
+		// banks, expenseAccounts, incomeAccounts := []accOpt{}, []accOpt{}, []accOpt{}
+		// for _, a := range allAccs {
+		// 	if strings.HasPrefix(a.Code, "10") || strings.HasPrefix(a.Code, "11") {
+		// 		banks = append(banks, a)
+		// 	}
+		// 	if strings.HasPrefix(a.Code, "7") || strings.HasPrefix(a.Code, "8") {
+		// 		expenseAccounts = append(expenseAccounts, a)
+		// 	}
+		// 	if strings.HasPrefix(a.Code, "4") || strings.HasPrefix(a.Code, "9") {
+		// 		incomeAccounts = append(incomeAccounts, a)
+		// 	}
+		// }
+
 		type accOpt struct {
 			Code string `json:"code"`
 			Name string `json:"name"`
@@ -1770,19 +1804,19 @@ func (jc *JournalController) GetReconciliation(c *gin.Context) {
 		var allAccs []accOpt
 		jc.DB.Table("accounts").
 			Select("code, name").
-			Where("is_header = ? AND (code LIKE '10%' OR code LIKE '11%' OR code LIKE '7%' OR code LIKE '8%' OR code LIKE '4%' OR code LIKE '9%')", false).
+			Where("is_header = ? AND (code LIKE '111%' OR code LIKE '112%' OR code LIKE '5%' OR code LIKE '4%')", false).
 			Order("code ASC").
 			Scan(&allAccs)
 
 		banks, expenseAccounts, incomeAccounts := []accOpt{}, []accOpt{}, []accOpt{}
 		for _, a := range allAccs {
-			if strings.HasPrefix(a.Code, "10") || strings.HasPrefix(a.Code, "11") {
+			if strings.HasPrefix(a.Code, "111") || strings.HasPrefix(a.Code, "112") {
 				banks = append(banks, a)
 			}
-			if strings.HasPrefix(a.Code, "7") || strings.HasPrefix(a.Code, "8") {
+			if strings.HasPrefix(a.Code, "5") {
 				expenseAccounts = append(expenseAccounts, a)
 			}
-			if strings.HasPrefix(a.Code, "4") || strings.HasPrefix(a.Code, "9") {
+			if strings.HasPrefix(a.Code, "4") {
 				incomeAccounts = append(incomeAccounts, a)
 			}
 		}

@@ -240,25 +240,57 @@ func (pc *PayrollController) ProcessPayroll(c *gin.Context) {
 	}
 
 	// 2. Validasi Akun Akuntansi CoA sebelum membuat record
+	// var salaryExpenseAcc, bankAcc, payableAcc models.Account
+
+	// // Beban Gaji (awalan 6 fallback 5, non-header)
+	// if err := tx.Where("code LIKE ? AND is_header = ?", "6%", false).Order("code ASC").First(&salaryExpenseAcc).Error; err != nil {
+	// 	tx.Where("code LIKE ? AND is_header = ?", "5%", false).Order("code ASC").First(&salaryExpenseAcc)
+	// }
+
+	// // Kas/Bank Utama (awalan 10 fallback 11, non-header)
+	// if err := tx.Where("code LIKE ? AND is_header = ?", "10%", false).Order("code ASC").First(&bankAcc).Error; err != nil {
+	// 	tx.Where("code LIKE ? AND is_header = ?", "11%", false).Order("code ASC").First(&bankAcc)
+	// }
+
+	// // Hutang BPJS / Potongan (awalan 2, non-header)
+	// tx.Where("code LIKE ? AND is_header = ?", "2%", false).Order("code ASC").First(&payableAcc)
+
+	// if salaryExpenseAcc.Code == "" || bankAcc.Code == "" {
+	// 	tx.Rollback()
+	// 	c.JSON(http.StatusUnprocessableEntity, gin.H{
+	// 		"error": "Konfigurasi Akun Gagal: Akun Beban Gaji (6xx/5xx) atau Akun Kas/Bank (10x/11x) tidak ditemukan di CoA.",
+	// 	})
+	// 	return
+	// }
+
+	// 2. Validasi Akun Akuntansi CoA sebelum membuat record (CoA baru: 5=Beban, 111/112=Kas/Bank, 21x/2=Hutang)
 	var salaryExpenseAcc, bankAcc, payableAcc models.Account
 
-	// Beban Gaji (awalan 6 fallback 5, non-header)
-	if err := tx.Where("code LIKE ? AND is_header = ?", "6%", false).Order("code ASC").First(&salaryExpenseAcc).Error; err != nil {
-		tx.Where("code LIKE ? AND is_header = ?", "5%", false).Order("code ASC").First(&salaryExpenseAcc)
+	// Beban Gaji / Imbalan Kerja Karyawan (prioritas 520.002, fallback 520%, lalu 5%)
+	for _, prefix := range []string{"520.002%", "520%", "5%"} {
+		if err := tx.Where("code LIKE ? AND is_header = ?", prefix, false).Order("code ASC").First(&salaryExpenseAcc).Error; err == nil && salaryExpenseAcc.Code != "" {
+			break
+		}
 	}
 
-	// Kas/Bank Utama (awalan 10 fallback 11, non-header)
-	if err := tx.Where("code LIKE ? AND is_header = ?", "10%", false).Order("code ASC").First(&bankAcc).Error; err != nil {
-		tx.Where("code LIKE ? AND is_header = ?", "11%", false).Order("code ASC").First(&bankAcc)
+	// Kas/Bank Utama (prioritas 111% Kas, fallback 112% Bank)
+	for _, prefix := range []string{"111%", "112%"} {
+		if err := tx.Where("code LIKE ? AND is_header = ?", prefix, false).Order("code ASC").First(&bankAcc).Error; err == nil && bankAcc.Code != "" {
+			break
+		}
 	}
 
-	// Hutang BPJS / Potongan (awalan 2, non-header)
-	tx.Where("code LIKE ? AND is_header = ?", "2%", false).Order("code ASC").First(&payableAcc)
+	// Hutang BPJS / Potongan Karyawan (prioritas 213.001, fallback 212.001, 21%, 2%)
+	for _, prefix := range []string{"213.001%", "212.001%", "21%", "2%"} {
+		if err := tx.Where("code LIKE ? AND is_header = ?", prefix, false).Order("code ASC").First(&payableAcc).Error; err == nil && payableAcc.Code != "" {
+			break
+		}
+	}
 
 	if salaryExpenseAcc.Code == "" || bankAcc.Code == "" {
 		tx.Rollback()
 		c.JSON(http.StatusUnprocessableEntity, gin.H{
-			"error": "Konfigurasi Akun Gagal: Akun Beban Gaji (6xx/5xx) atau Akun Kas/Bank (10x/11x) tidak ditemukan di CoA.",
+			"error": "Konfigurasi Akun Gagal: Akun Beban Gaji (5xx) atau Akun Kas/Bank (111/112) tidak ditemukan di CoA.",
 		})
 		return
 	}

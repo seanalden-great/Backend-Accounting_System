@@ -989,13 +989,23 @@ func (ic *InventoryController) firstOrCreateStock(tx *gorm.DB, warehouseID uint,
 	return stock, err
 }
 
+// func (ic *InventoryController) findInventoryAccounts(tx *gorm.DB) (models.Account, models.Account) {
+// 	var invAcc, cogsAcc models.Account
+// 	if err := tx.Where("code LIKE ? AND is_header = ?", "13%", false).First(&invAcc).Error; err != nil {
+// 		tx.Where("code LIKE ? AND is_header = ?", "16%", false).First(&invAcc)
+// 	}
+// 	if err := tx.Where("code LIKE ? AND is_header = ?", "60%", false).First(&cogsAcc).Error; err != nil {
+// 		tx.Where("code LIKE ? AND is_header = ?", "5%", false).First(&cogsAcc)
+// 	}
+// 	return invAcc, cogsAcc
+// }
+
 func (ic *InventoryController) findInventoryAccounts(tx *gorm.DB) (models.Account, models.Account) {
 	var invAcc, cogsAcc models.Account
-	if err := tx.Where("code LIKE ? AND is_header = ?", "13%", false).First(&invAcc).Error; err != nil {
-		tx.Where("code LIKE ? AND is_header = ?", "16%", false).First(&invAcc)
-	}
-	if err := tx.Where("code LIKE ? AND is_header = ?", "60%", false).First(&cogsAcc).Error; err != nil {
-		tx.Where("code LIKE ? AND is_header = ?", "5%", false).First(&cogsAcc)
+	tx.Where("code LIKE ? AND is_header = ?", "117%", false).Order("code ASC").First(&invAcc)
+
+	if err := tx.Where("code LIKE ? AND is_header = ?", "511%", false).Order("code ASC").First(&cogsAcc).Error; err != nil {
+		tx.Where("code LIKE ? AND is_header = ?", "5%", false).Order("code ASC").First(&cogsAcc)
 	}
 	return invAcc, cogsAcc
 }
@@ -1714,11 +1724,18 @@ func (ic *InventoryController) StockIn(c *gin.Context) {
 		}
 		tx.Raw("SELECT LAST_INSERT_ID()").Scan(&createdID)
 
+		// if grandTotal > 0 {
+		// 	invAcc, _ := ic.findInventoryAccounts(tx)
+		// 	var apAcc models.Account
+		// 	if err := tx.Where("code LIKE ? AND is_header = ?", "31%", false).First(&apAcc).Error; err != nil {
+		// 		tx.Where("code LIKE ? AND is_header = ?", "3%", false).First(&apAcc)
+		// 	}
+
 		if grandTotal > 0 {
 			invAcc, _ := ic.findInventoryAccounts(tx)
 			var apAcc models.Account
-			if err := tx.Where("code LIKE ? AND is_header = ?", "31%", false).First(&apAcc).Error; err != nil {
-				tx.Where("code LIKE ? AND is_header = ?", "3%", false).First(&apAcc)
+			if err := tx.Where("code LIKE ? AND is_header = ?", "211%", false).Order("code ASC").First(&apAcc).Error; err != nil {
+				tx.Where("code LIKE ? AND is_header = ?", "21%", false).Order("code ASC").First(&apAcc)
 			}
 			if invAcc.Code != "" && apAcc.Code != "" {
 				jCode := fmt.Sprintf("IN-%s-%s", product.SKU, time.Now().Format("20060102150405"))

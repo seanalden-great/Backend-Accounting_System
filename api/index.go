@@ -867,6 +867,7 @@ func setupApp() {
 	payrollCtrl := &controllers.PayrollController{DB: config.DB}
 	profileCtrl := &controllers.ProfileController{DB: config.DB}
 	faqCtrl := &controllers.FAQController{DB: config.DB}
+	workspaceCtrl := &controllers.WorkspaceController{DB: config.DB}
 
 	// 4. Root Welcome Page
 	app.GET("/", func(c *gin.Context) {
@@ -1253,6 +1254,89 @@ func setupApp() {
 		api.GET("/profile", profileCtrl.GetProfile)
 		api.PUT("/profile", profileCtrl.UpdateProfile)
 		api.PUT("/profile/update", profileCtrl.UpdateProfile)
+
+		// --- Workspace (Kanban / Trello) ---
+		api.GET("/workspace/boards", workspaceCtrl.Index)
+		api.POST("/workspace/boards", workspaceCtrl.StoreBoard)
+		api.PUT("/workspace/boards/:id", workspaceCtrl.UpdateBoard)
+		api.DELETE("/workspace/boards/:id", workspaceCtrl.DestroyBoard)
+		api.GET("/workspace/boards/:id/activities", workspaceCtrl.Activities)
+		api.POST("/workspace/boards/:id/:action", func(c *gin.Context) {
+			switch c.Param("action") {
+			case "presence":
+				workspaceCtrl.Heartbeat(c)
+			case "leave":
+				workspaceCtrl.LeavePresence(c)
+			case "lists":
+				workspaceCtrl.StoreList(c)
+			default:
+				c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Endpoint tidak ditemukan."})
+			}
+		})
+
+		api.PUT("/workspace/lists/:id", workspaceCtrl.UpdateList)
+		api.DELETE("/workspace/lists/:id", workspaceCtrl.DestroyList)
+		api.POST("/workspace/lists/:id", func(c *gin.Context) {
+			if c.Param("id") == "reorder" {
+				workspaceCtrl.ReorderLists(c)
+				return
+			}
+			c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Endpoint tidak ditemukan."})
+		})
+		api.POST("/workspace/lists/:id/:action", func(c *gin.Context) {
+			switch c.Param("action") {
+			case "cards":
+				workspaceCtrl.StoreCard(c)
+			case "copy":
+				workspaceCtrl.CopyList(c)
+			case "move":
+				workspaceCtrl.MoveList(c)
+			case "move-all-cards":
+				workspaceCtrl.MoveAllCards(c)
+			case "sort":
+				workspaceCtrl.SortListCards(c)
+			case "pin":
+				workspaceCtrl.TogglePinList(c)
+			case "watch":
+				workspaceCtrl.ToggleWatchList(c)
+			case "automation":
+				workspaceCtrl.SaveListAutomation(c)
+			case "archive":
+				workspaceCtrl.ArchiveList(c)
+			case "restore":
+				workspaceCtrl.RestoreList(c)
+			case "archive-all-cards":
+				workspaceCtrl.ArchiveAllCards(c)
+			default:
+				c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Endpoint tidak ditemukan."})
+			}
+		})
+
+		api.PUT("/workspace/cards/:id", workspaceCtrl.UpdateCard)
+		api.DELETE("/workspace/cards/:id", workspaceCtrl.DestroyCard)
+		api.POST("/workspace/cards/:id/:action", func(c *gin.Context) {
+			switch c.Param("action") {
+			case "move":
+				workspaceCtrl.MoveCard(c)
+			case "restore":
+				workspaceCtrl.RestoreCard(c)
+			case "attachments":
+				workspaceCtrl.UploadAttachment(c)
+			case "links":
+				workspaceCtrl.StoreLinkAttachment(c)
+			case "checklists":
+				workspaceCtrl.StoreChecklist(c)
+			case "comments":
+				workspaceCtrl.StoreComment(c)
+			default:
+				c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Endpoint tidak ditemukan."})
+			}
+		})
+
+		api.DELETE("/workspace/attachments/:id", workspaceCtrl.DestroyAttachment)
+		api.PUT("/workspace/checklists/:id", workspaceCtrl.UpdateChecklist)
+		api.DELETE("/workspace/checklists/:id", workspaceCtrl.DestroyChecklist)
+		api.DELETE("/workspace/comments/:id", workspaceCtrl.DestroyComment)
 	}
 }
 
