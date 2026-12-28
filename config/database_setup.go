@@ -97,6 +97,7 @@ func ConnectDatabase() {
 		&models.Journal{},
 		&models.JournalEntry{},
 		&models.Product{},
+		&models.ProductStock{},
 		&models.Category{},
 		&models.Contact{},
 		&models.Purchase{},
