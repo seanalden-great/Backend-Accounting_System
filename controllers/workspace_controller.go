@@ -917,7 +917,7 @@ func (wc *WorkspaceController) ensureDefaultBoard(userID *uint) models.Workspace
 	var board models.WorkspaceBoard
 	_ = wc.DB.Transaction(func(tx *gorm.DB) error {
 		board = models.WorkspaceBoard{
-			Name:        "PT BMP Accounting",
+			Name:        "PT MPM Accounting",
 			Description: "Papan kerja & arsip dokumen akuntansi, rekening koran, KBD, dan memo internal.",
 			Theme:       "trello-blue",
 			IsStarred:   true,
