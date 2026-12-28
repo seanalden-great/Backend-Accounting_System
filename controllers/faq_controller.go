@@ -106,13 +106,23 @@ var (
 )
 
 // Hanya Admin dan Direktur yang boleh menambah, mengubah, atau menghapus FAQ
+// func isFaqManager(c *gin.Context) bool {
+// 	roleVal, exists := c.Get("role")
+// 	if !exists || roleVal == nil {
+// 		return false
+// 	}
+// 	role := strings.TrimSpace(fmt.Sprint(roleVal))
+// 	return role == "Admin" || role == "Direktur"
+// }
+
+// Hanya Admin, Direktur, dan Developer yang boleh mengelola FAQ
 func isFaqManager(c *gin.Context) bool {
 	roleVal, exists := c.Get("role")
 	if !exists || roleVal == nil {
 		return false
 	}
 	role := strings.TrimSpace(fmt.Sprint(roleVal))
-	return role == "Admin" || role == "Direktur"
+	return role == "Admin" || role == "Direktur" || role == "Developer"
 }
 
 // Auto-translate ringan dari ID ke bahasa target (setara Stichoza\GoogleTranslate di Laravel)
@@ -208,10 +218,21 @@ func (fc *FAQController) GetFAQs(c *gin.Context) {
 		items = append(items, item)
 	}
 
+	// c.JSON(http.StatusOK, gin.H{
+	// 	"status": "success",
+	// 	"locale": locale,
+	// 	"data":   items,
+	// })
+
 	c.JSON(http.StatusOK, gin.H{
 		"status": "success",
-		"locale": locale,
-		"data":   items,
+		"data": gin.H{
+			"locale": locale,
+			"faqs":   items,
+			"permissions": gin.H{
+				"can_manage": isFaqManager(c),
+			},
+		},
 	})
 }
 
